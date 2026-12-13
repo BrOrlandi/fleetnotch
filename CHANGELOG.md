@@ -6,6 +6,8 @@
   below/on/above pace arrow (same 97.5%/102.5% projection bands as the Claude Code statusline), plus one pace bar per window
   on the account page.
 - **Antigravity usage** as a new source (`agy-uso`), read from `agy usage --json` every 2 minutes, per model group.
+- **Antigravity logo** bundled (`logos/`), drawn like an app icon, since there is no Antigravity app on the Mac (only `agy`).
+- **Quick Ask on/off in Appearance** too (same switch as General › Modules).
 - **Servers next to the Macs**: a server marked "Show next to the Macs, with rings" joins the Mac satellites (CPU, RAM, disk).
 
 - Builds again on Swift 6.2+ (Xcode 26 toolchain): the notch legend no longer trips "unable to type-check this expression

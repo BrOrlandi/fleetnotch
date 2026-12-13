@@ -468,12 +468,25 @@ func icone(_ modelo: String?) -> NSImage {
 
 /// Logo da ferramenta: o ícone do app instalado, lido em runtime (NSWorkspace). Sem app, monograma neutro com a inicial.
 var logos: [String: NSImage] = [:]
+/// Logo embutido no app (logos/<ferramenta>.png) pra ferramenta sem app no Mac, como o Antigravity (só o CLI `agy`).
+/// Mesmo formato dos ícones de app: quadrado de cantos arredondados com respiro em volta.
+func logoEmbutido(_ ferramenta: String?) -> NSImage? {
+    let nome = (ferramenta ?? "").lowercased().replacingOccurrences(of: " ", with: "")
+    guard !nome.isEmpty else { return nil }
+    if let i = logos["embutido:" + nome] { return i }
+    guard let p = Bundle.main.path(forResource: nome, ofType: "png", inDirectory: "logos"), let i = NSImage(contentsOfFile: p) else { return nil }
+    logos["embutido:" + nome] = i
+    return i
+}
+
 struct Logo: View {
     let c: Conta, tamanho: CGFloat
     var body: some View {
         if let a = c.app {
             Image(nsImage: logos[a] ?? { let i = NSWorkspace.shared.icon(forFile: a); logos[a] = i; return i }())
                 .resizable().scaledToFit().frame(width: tamanho, height: tamanho)
+        } else if let i = logoEmbutido(c.ferramenta) {
+            Image(nsImage: i).resizable().scaledToFit().frame(width: tamanho, height: tamanho)
         } else {
             ZStack {
                 Circle().fill(Color.white.opacity(0.14))

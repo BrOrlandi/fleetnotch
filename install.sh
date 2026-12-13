@@ -30,6 +30,7 @@ cp coleta.py comum.py agentes.py caixas.py ajustes.py pergunta.py demo.py acoes.
 # idiomas: as tabelas (o app e o Python leem as mesmas) e um .lproj por idioma, que faz o macOS listar o app em
 # Ajustes do Sistema › Geral › Idioma e Região › Aplicativos; o pedido de Localização sai traduzido de cada tabela
 cp -R i18n "$APP/Contents/Resources/"
+cp -R logos "$APP/Contents/Resources/"  # logos de ferramentas sem app no Mac (Antigravity)
 /usr/bin/python3 - "$APP/Contents/Resources" <<'PY'
 import json, os, sys
 res = sys.argv[1]

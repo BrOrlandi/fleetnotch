@@ -960,6 +960,7 @@ struct PreviaViva: View {
 /// O resto do gosto: destaque, densidade, o que os anéis do Mac mostram, números, notch fechado, som e atalho.
 struct OpcoesVisuais: View {
     @Binding var v: CVisual
+    var pergunta: Binding<Bool>? = nil  // o mesmo liga/desliga de Geral › Módulos, repetido aqui (é o que mais muda a cara da gaveta)
     var basico = true  // false: sem destaque e densidade (o assistente mostra os dois no passo anterior)
     var body: some View {
         Group {
@@ -993,6 +994,7 @@ struct OpcoesVisuais: View {
             Picker(t("Notch fechado"), selection: $v.notch) {
                 Text(t("Todos os sinais")).tag("completo"); Text(t("Só o que pede atenção")).tag("alertas"); Text(t("Só o notch, sem sinais")).tag("vazio")
             }
+            if let p = pergunta { Toggle(t("Mostrar a Pergunta rápida na gaveta"), isOn: p) }
             Toggle(t("Abrir a gaveta ao passar o mouse no notch"), isOn: $v.abrirNoHover)
             Toggle(t("Som e toque ao abrir e fechar"), isOn: $v.somAbrir)
             Toggle(t("Tocar um som quando algo ficar crítico"), isOn: $v.somAlerta)

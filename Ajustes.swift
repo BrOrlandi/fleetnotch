@@ -343,7 +343,7 @@ struct AbaAparencia: View {
                     .font(.caption).foregroundStyle(.secondary)
             }
             Section(t("Do seu jeito")) {
-                OpcoesVisuais(v: $store.c.visual)
+                OpcoesVisuais(v: $store.c.visual, pergunta: $store.c.modulos.pergunta)
             }
             Section {
                 Picker(t("Na barra de menus"), selection: $barraTexto) {
@@ -736,6 +736,8 @@ struct LogoApp: View {
     var body: some View {
         if let p = caminhos.first(where: { FileManager.default.fileExists(atPath: $0) }) {
             Image(nsImage: NSWorkspace.shared.icon(forFile: p)).resizable().frame(width: tamanho, height: tamanho)
+        } else if let i = logoEmbutido(ferramenta) {
+            Image(nsImage: i).resizable().scaledToFit().frame(width: tamanho, height: tamanho)
         } else {
             Monograma(nome: ferramenta, tamanho: tamanho)
         }
