@@ -791,5 +791,18 @@
   "Cache 1 h": "Caché 1 h",
   "OK": "OK",
   "Esta conta não tem fonte local de uso (Ajustes › IA › De onde vem o uso).": "Esta cuenta no tiene fuente local de uso (Ajustes › IA › De dónde viene el uso).",
-  "Conta não encontrada": "Cuenta no encontrada"
+  "Conta não encontrada": "Cuenta no encontrada",
+  "Mostrar junto dos Macs, com anéis": "Mostrar junto a los Macs, con anillos",
+  "acima do ritmo": "por encima del ritmo",
+  "no ritmo": "al ritmo",
+  "abaixo do ritmo": "por debajo del ritmo",
+  "projeção {0}%": "proyección {0}%",
+  "pausa {0}": "pausa {0}",
+  "{0}% usado · {1}% da janela passou · {2}": "{0}% usado · pasó el {1}% de la ventana · {2}",
+  "{0}% do tempo": "{0}% del tiempo",
+  "ritmo {0} · projeção {1}%": "ritmo {0} · proyección {1}%",
+  "abaixo": "por debajo",
+  "na média": "en la media",
+  "acima": "por encima",
+  "lendo o agy usage…": "leyendo agy usage…"
 }

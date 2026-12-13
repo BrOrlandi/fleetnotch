@@ -791,5 +791,18 @@
   "Cache 1 h": "Cache 1 h",
   "OK": "OK",
   "Esta conta não tem fonte local de uso (Ajustes › IA › De onde vem o uso).": "Ce compte n’a pas de source d’usage locale (Réglages › IA › Source de l’usage).",
-  "Conta não encontrada": "Compte introuvable"
+  "Conta não encontrada": "Compte introuvable",
+  "Mostrar junto dos Macs, com anéis": "Afficher à côté des Mac, avec anneaux",
+  "acima do ritmo": "au-dessus du rythme",
+  "no ritmo": "dans le rythme",
+  "abaixo do ritmo": "sous le rythme",
+  "projeção {0}%": "projection {0} %",
+  "pausa {0}": "pause {0}",
+  "{0}% usado · {1}% da janela passou · {2}": "{0} % utilisé · {1} % de la fenêtre écoulé · {2}",
+  "{0}% do tempo": "{0} % du temps",
+  "ritmo {0} · projeção {1}%": "rythme {0} · projection {1} %",
+  "abaixo": "en dessous",
+  "na média": "dans la moyenne",
+  "acima": "au-dessus",
+  "lendo o agy usage…": "lecture de agy usage…"
 }

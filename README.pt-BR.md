@@ -77,6 +77,8 @@ só quando alguma coisa precisa de você. Um clique e o quadro inteiro abre como
 
 Uma sonda em `sh` POSIX (dash, bash e busybox) pros seus VPS: CPU, RAM, discos, carga, tempo ligado, os **serviços do systemd
 que você escolher** e os **containers Docker** (reiniciando ou doente fica âmbar). Adiciona servidor direto do `~/.ssh/config`.
+Ligue **Mostrar junto dos Macs, com anéis** (Ajustes › Servidores) e o servidor de casa entra entre os satélites dos Macs, em volta
+do mostrador central, com anéis de CPU, RAM e disco (o disco ocupa o anel da GPU e da temperatura). O clique abre a página do servidor.
 
 ### 3. Agentes de IA e assinaturas de IA, lado a lado
 
@@ -86,6 +88,11 @@ que você escolher** e os **containers Docker** (reiniciando ou doente fica âmb
   (o `/readyz` do gateway) ou **qualquer agente com uma URL de health**. Escolha uma foto pra cada um; vários viram uma fileira como a do AirDrop.
 - **Uso das assinaturas de IA** em anéis: Claude (limites do Claude Code, por um [statusline de uma linha](#anel-do-claude)) e
   ChatGPT/Codex, com quando cada janela volta.
+- **Ritmo de consumo**: atrás de cada anel de uso, um arco apagado mostra quanto da janela já passou e um tique marca onde o uso
+  "deveria" estar agora. Uma seta diz se você está **abaixo do ritmo** (verde ↓), **no ritmo** (amarelo →) ou **acima** (vermelho ↑),
+  com a projeção pro fim da janela e, acima, quanto tempo de pausa te devolve ao ritmo. A página da conta mostra uma barra de ritmo
+  por janela (5 h, semana; no Antigravity, por grupo de modelos).
+- **Antigravity**: a cota vem do próprio `agy usage --json` (lido a cada 2 min), por grupo de modelos.
 - **Pergunta rápida**: <kbd>⌃⌥Espaço</kbd>, digita, <kbd>Enter</kbd>. Quem responde é o **Claude Code ou o Codex que você já usa logado**
   (sem chave de API), numa pasta temporária vazia, **com toda ferramenta desligada**. Ou traga sua chave de API.
 

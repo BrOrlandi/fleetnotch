@@ -139,6 +139,9 @@ def ia_fontes(_):
     if glob.glob(os.path.expanduser('~/.codex/sessions/*')) or glob.glob(f'{ORCA}/codex-accounts/*/home/sessions/*'):
         r.append({'nome': 'ChatGPT', 'ferramenta': 'ChatGPT', 'fonte': 'codex-sessoes', 'perfil': '',
                   'app': ['/Applications/Codex.app', '/Applications/ChatGPT.app'], 'perguntar': 'codex-cli'})
+    if any(os.access(b, os.X_OK) for b in (os.path.expanduser('~/.local/bin/agy'), '/opt/homebrew/bin/agy', '/usr/local/bin/agy')):
+        r.append({'nome': 'Antigravity', 'ferramenta': 'Antigravity', 'fonte': 'agy-uso', 'perfil': '',
+                  'app': ['/Applications/Antigravity.app'], 'perguntar': ''})
     return {'contas': r}
 
 

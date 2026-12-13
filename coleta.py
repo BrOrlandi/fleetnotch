@@ -312,6 +312,73 @@ def janela_codex():
     return None, {}
 
 
+AGY = {'quando': 0, 'rodando': False, 'visto': None, 'jan': {}}  # último `agy usage --json` (roda fora do ciclo, a cada 2 min)
+AGY_BIN = [os.path.expanduser('~/.local/bin/agy'), '/opt/homebrew/bin/agy', '/usr/local/bin/agy']
+
+
+def _agy_grupo(nome):
+    """"Gemini Models" → "Gemini", "Claude and GPT models" → "Claude/GPT"."""
+    return re.sub(r'\s+models$', '', nome or '', flags=re.I).replace(' and ', '/') or '?'
+
+
+def _agy_ler():
+    exe = next((b for b in AGY_BIN if os.access(b, os.X_OK)), None)
+    try:
+        if not exe:
+            return
+        rc, out, _ = run([exe, 'usage', '--json'], timeout=20)
+        if rc != 0:
+            return
+        jan = {}
+        for g in ((json.loads(out).get('command') or {}).get('data') or {}).get('groups') or []:
+            for b in g.get('buckets') or []:
+                j = {'5h': 'five_hour', 'weekly': 'seven_day'}.get(b.get('window'))
+                try:
+                    reset = calendar.timegm(time.strptime(b['reset_time'], '%Y-%m-%dT%H:%M:%SZ'))
+                    usado = 100 * (1 - float(b['remaining_fraction']))
+                except (KeyError, TypeError, ValueError):
+                    continue
+                if j:
+                    jan[f"{_agy_grupo(g.get('name'))}|{j}"] = (usado, reset)
+        AGY.update(visto=int(time.time()), jan=jan)
+    except (ValueError, AttributeError):
+        pass
+    finally:
+        AGY['rodando'] = False
+
+
+def janela_agy(agora):
+    """Cota do Antigravity pelo próprio CLI (`agy usage --json`: % restante e reset de cada grupo de modelos, nas janelas de
+    5 h e semanal). O agy fala com a conta dele; aqui só lemos a saída, numa thread, no máximo a cada 2 min."""
+    if not AGY['rodando'] and agora - AGY['quando'] > 120:
+        AGY.update(quando=agora, rodando=True)
+        threading.Thread(target=_agy_ler, daemon=True).start()
+    return AGY['visto'], AGY['jan']
+
+
+RITMO_TXT = {'abaixo': N_('abaixo'), 'media': N_('na média'), 'acima': N_('acima')}
+JANELA_S = {'five_hour': 5 * 3600, 'seven_day': 7 * 86400}
+MIN_RITMO = {'five_hour': 15 * 60, 'seven_day': 3600}  # antes disso a projeção é ruído
+
+
+def ritmo(j, p, reset, agora):
+    """Ritmo de consumo de uma janela, como no statusline do Claude Code: tempo = % da janela que já passou (a "barra de
+    fundo"); projeção = onde o uso chega no fim da janela se seguir nesse passo. Até 97,5% = abaixo, até 102,5% = na
+    média, acima disso = acima. Acima, pausa = quanto tempo parado até o relógio alcançar o que já foi gasto."""
+    base = j.split('|')[-1]
+    dur_s = JANELA_S.get(base) or (int(base[:-3]) * 60 if base.endswith('min') and base[:-3].isdigit() else 0)
+    if not dur_s:
+        return {}
+    passou = max(0, min(dur_s, dur_s - (reset - agora)))
+    r = {'tempo': round(100 * passou / dur_s)}
+    if passou > MIN_RITMO.get(base, dur_s / 20):
+        proj = p * dur_s / passou
+        r.update(projecao=round(proj), ritmo='abaixo' if proj < 97.5 else 'media' if proj <= 102.5 else 'acima')
+        if r['ritmo'] == 'acima':
+            r['pausa'] = dur(int(p / 100 * dur_s - passou))
+    return r
+
+
 LOGIN = {}  # (provedor, perfil) → (quando testou, logado): o teste de login roda no máximo a cada 5 min por conta
 
 
@@ -331,12 +398,16 @@ def conta(c, agora=None):
     fonte = c.get('fonte') or (c.get('uso') or {}).get('fonte')
     marca = {'id': c.get('id'), 'rotulo': c['nome'], 'ferramenta': c.get('ferramenta', c['nome']),
              'app': next((a for a in c.get('app', []) if os.path.exists(a)), None)}  # logo: lido do app em runtime pela UI
-    if login(c, agora) is False:  # sem login (ou login vencido): a UI mostra "sem login" e o clique abre o Orca pra entrar
+    if fonte != 'agy-uso' and login(c, agora) is False:  # sem login (ou login vencido): a UI mostra "sem login" e o clique abre o Orca pra entrar
         return dict(marca, pct=0, nivel=-1, card=[t('sem login')], semLogin=True)
     if fonte == 'claude-perfil':
         visto, jan = janela_claude(c.get('perfil') or (c.get('uso') or {}).get('perfil'))
     elif fonte == 'codex-sessoes':
         visto, jan = janela_codex()
+    elif fonte == 'agy-uso':
+        visto, jan = janela_agy(agora)
+        if visto is None:
+            return dict(marca, pct=0, nivel=-1, card=[t('lendo o agy usage…') if AGY['rodando'] else t('sem dado recente')])
     else:  # ferramenta sem fonte local de uso: não inventa %
         return dict(marca, pct=0, nivel=-1, card=[t('sem dado de uso')], semFonte=True)
     jan = {k: v for k, v in jan.items() if v[1] > agora}  # janela que já resetou não vale mais
@@ -347,14 +418,28 @@ def conta(c, agora=None):
     nv = 2 if p >= LIM['ia'][1] else 1 if p >= LIM['ia'][0] else 0
     nome = {'five_hour': '5h', 'seven_day': 'semana'}  # janela: código que o app compara ("5h"); na tela vai rotulo
     rotulo = {'five_hour': '5h', 'seven_day': t('semana')}
-    L = [' · '.join(f"{rotulo.get(j, j)} {v[0]:.0f}%" for j, v in sorted(jan.items())),
+
+    def rot(j):  # "five_hour" → "5h"; no Antigravity a janela vem com o grupo: "Gemini|five_hour" → "Gemini 5h"
+        g, _, b = j.rpartition('|')
+        return (g + ' ' if g else '') + rotulo.get(b, b)
+    L = [' · '.join(f"{rot(j)} {v[0]:.0f}%" for j, v in sorted(jan.items())),
          (t('NO LIMITE') + ' · ' if p >= 100 else '') + t('reseta {0} {1}', DIAS[time.localtime(reset).tm_wday],
                                                              data_curta(reset))]
     if visto:
         L.append(t('visto há {0}', dur(int(agora - visto))))
     quando = time.localtime(reset)
-    return dict(marca, pct=round(p), nivel=nv, card=L, janela=nome.get(k, k),
-                reset=f"{DIAS[quando.tm_wday]} {time.strftime('%H:%M', quando)}", limite=p >= 100)
+    rt = ritmo(k, p, reset, agora)
+    if rt.get('ritmo'):
+        L.append(t('ritmo {0} · projeção {1}%', t(RITMO_TXT[rt['ritmo']]), rt['projecao'])
+                 + (' · ' + t('pausa {0}', rt['pausa']) if rt.get('pausa') else ''))
+
+    def hora(ts):
+        q = time.localtime(ts)
+        return f"{DIAS[q.tm_wday]} {time.strftime('%H:%M', q)}"
+    janelas = [dict({'janela': nome.get(j.split('|')[-1], j.split('|')[-1]), 'rotulo': rot(j), 'pct': round(v[0]), 'reset': hora(v[1])},
+                    **ritmo(j, v[0], v[1], agora)) for j, v in sorted(jan.items(), key=lambda kv: (kv[0].rpartition('|')[0], kv[0].endswith('seven_day')))]
+    return dict(marca, pct=round(p), nivel=nv, card=L, janela=nome.get(k.split('|')[-1], k.split('|')[-1]),
+                reset=f"{DIAS[quando.tm_wday]} {time.strftime('%H:%M', quando)}", limite=p >= 100, janelas=janelas, **rt)
 
 
 SCFG = CFG.get('sincronizacao') or {}

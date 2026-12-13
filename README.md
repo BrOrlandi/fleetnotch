@@ -78,6 +78,8 @@ something needs you. Click, and the whole picture opens like a watch face.
 
 A POSIX `sh` probe (dash, bash and busybox) for your VPSs: CPU, RAM, disks, load, uptime, the **systemd services you pick**
 and your **Docker containers** (restarting or unhealthy ones turn amber). Add a server straight from your `~/.ssh/config`.
+Turn on **Show next to the Macs, with rings** (Settings › Servers) and a home server joins the Mac satellites around the main
+dial, with CPU, RAM and disk rings (disk takes the GPU and temperature ring). Click it for the server page.
 
 ### 3. AI agents and AI subscriptions, side by side
 
@@ -85,8 +87,12 @@ and your **Docker containers** (restarting or unhealthy ones turn amber). Add a 
 
 - **Pluggable agent status**: [Hermes Agent](docs/agents.md#hermes) (including each profile it serves), [OpenClaw](docs/agents.md#openclaw)
   (gateway `/readyz`), or **any agent with a health URL**. Pick a photo for each one; several agents become an AirDrop-style row.
-- **AI subscription usage** as rings: Claude (Claude Code rate limits, through a [one-line statusline](#claude-ring)) and ChatGPT/Codex,
-  with when each window resets.
+- **AI subscription usage** as rings: Claude (Claude Code rate limits, through a [one-line statusline](#claude-ring)), ChatGPT/Codex
+  and **Antigravity** (`agy usage --json`, read every 2 min, per model group), with when each window resets.
+- **Pace**: behind each usage ring a dim arc shows how much of the window has already passed, and a tick marks where usage
+  "should" be right now. An arrow says if you are **below pace** (green ↓), **on pace** (yellow →) or **above pace** (red ↑),
+  with the projected usage at the end of the window and, when above, how long a pause brings you back on pace. The account
+  page shows one pace bar per window (5 h, week; per model group for Antigravity).
 - **Quick ask**: <kbd>⌃⌥Space</kbd>, type, <kbd>Return</kbd>. Answered by the **Claude Code or Codex CLI you are already signed in to**
   (no API key), in an empty temp folder, **with every tool disabled**. Or bring your own API key.
 

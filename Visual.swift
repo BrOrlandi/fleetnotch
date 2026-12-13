@@ -186,7 +186,7 @@ struct PaginaConta: View {
             Voltar(acao: voltar)
             HStack(alignment: .center, spacing: 14) {
                 ZStack {
-                    Anel(valor: c.nivel < 0 ? 0 : c.pct, cor: Paleta.corConta(c), diametro: 52, linha: 4)
+                    AnelConta(c: c, diametro: 52, linha: 4)
                     Logo(c: c, tamanho: 26)
                 }.frame(width: 52, height: 52)
                 VStack(alignment: .leading, spacing: 3) {
@@ -197,6 +197,7 @@ struct PaginaConta: View {
                 Spacer(minLength: 20)
                 Segmento(opcoes: [("hoje", t("Hoje")), ("7d", t("7 dias")), ("mes", t("Mês"))], escolha: $janela)
             }
+            if c.nivel >= 0, let js = c.janelas, !js.isEmpty { ritmo(js) }
             if let j = d?.janelas?[janela] {
                 resumo(j, d!)
                 tabela(j)
@@ -210,6 +211,23 @@ struct PaginaConta: View {
         .frame(width: 600, alignment: .leading)
         .animation(Paleta.reduzir ? nil : .easeOut(duration: 0.2), value: janela)
         .onAppear { uso.carregar(id, demo: demo) }
+    }
+
+    /// Cada janela de cota com a barra de ritmo: uso, o tanto da janela que já passou (fundo) e a seta.
+    func ritmo(_ js: [JanelaConta]) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            ForEach(js, id: \.rotulo) { j in
+                HStack(spacing: 10) {
+                    Text(j.rotulo).font(.system(size: 11, weight: .medium)).foregroundStyle(Paleta.secundario).frame(width: 110, alignment: .leading).lineLimit(1)
+                    BarraRitmo(pct: j.pct, tempo: j.tempo, ritmo: j.ritmo, largura: 180, cor: Paleta.corConta(c))
+                    Text("\(j.pct)%").font(.system(size: 11, weight: .semibold, design: .rounded).monospacedDigit()).frame(width: 34, alignment: .trailing)
+                    SetaRitmo(ritmo: j.ritmo, tamanho: 9).frame(width: 10)
+                    Text([j.tempo.map { t("{0}% do tempo", $0) }, Ritmo.texto(ritmo: j.ritmo, projecao: j.projecao, pausa: j.pausa), j.reset.map { t("volta {0}", $0) }]
+                            .compactMap { $0 }.joined(separator: " · "))
+                        .font(.system(size: 10)).foregroundStyle(j.ritmo == "acima" ? Ritmo.cor(j.ritmo) : Paleta.terciario).lineLimit(1)
+                }
+            }
+        }.frame(width: 600, alignment: .leading)
     }
 
     func resumo(_ j: JanelaUso, _ d: Uso) -> some View {
@@ -564,7 +582,7 @@ struct PainelBarra: View {
                             VStack(spacing: 3) {
                                 ZStack {
                                     Circle().fill(Color.black)
-                                    Anel(valor: c.nivel < 0 ? 0 : c.pct, cor: Paleta.corConta(c), diametro: 34, linha: 3)
+                                    AnelConta(c: c, diametro: 34, linha: 3)
                                     Logo(c: c, tamanho: 17)
                                 }.frame(width: 38, height: 38)
                                 if !leve {
@@ -608,7 +626,10 @@ struct PainelBarra: View {
         let nums: [String] = Paleta.v.metricas.map { (k: String) -> String in nomeMetrica(k) + " " + (q.medidas?.texto(k) ?? "") }
         return (q.nome ?? "") + "  ·  " + nums.joined(separator: "  ")
     }
-    func dica(_ c: Conta) -> String { [c.rotulo, c.ferramenta ?? "", c.nivel < 0 ? c.card.joined(separator: " · ") : usoJanela(c)].joined(separator: " · ") }
+    func dica(_ c: Conta) -> String {
+        [c.rotulo, c.ferramenta ?? "", c.nivel < 0 ? c.card.joined(separator: " · ") : usoJanela(c), c.nivel < 0 ? nil : Ritmo.texto(ritmo: c.ritmo, projecao: c.projecao, pausa: c.pausa)]
+            .compactMap { $0 }.joined(separator: " · ")
+    }
     func fechar() { app.itemBarra?.fechar() }
     func abrir(_ pagina: String? = nil) { fechar(); app.abrirPagina(pagina) }
 }

@@ -433,3 +433,31 @@ assert modelos.nome('gpt-6.1-terra') == 'GPT-6.1 Terra' and modelos.nome('claude
 assert modelos.preco('claude-opus-5-5', modelos.PRECOS)['entrada'] == 4 and modelos.preco('claude-opus-5', modelos.PRECOS)['entrada'] == 5
 assert modelos.demo()['janelas']['7d']['custo'] > 0
 print('ok modelos')
+
+# ritmo de consumo: tempo da janela que passou, projeção e seta (limiares do statusline do Claude Code)
+agora = 1_800_000_000
+assert coleta.ritmo('five_hour', 30, agora + 3 * 3600, agora) == {'tempo': 40, 'projecao': 75, 'ritmo': 'abaixo'}
+assert coleta.ritmo('seven_day', 50, agora + 3.5 * 86400, agora)['ritmo'] == 'media'
+r = coleta.ritmo('five_hour', 80, agora + 3 * 3600, agora)
+assert r['ritmo'] == 'acima' and r['projecao'] == 200 and r['pausa'] == '2h 0min', r  # 80% de 5 h = 4 h; passaram 2 h
+assert coleta.ritmo('five_hour', 5, agora + 4.9 * 3600, agora) == {'tempo': 2}  # começo da janela: sem seta
+assert coleta.ritmo('Gemini|seven_day', 50, agora + 3.5 * 86400, agora)['ritmo'] == 'media'  # janela com grupo (Antigravity)
+assert coleta.ritmo('90min', 10, agora + 3600, agora)['tempo'] == 33 and coleta.ritmo('x', 1, agora, agora) == {}
+
+# Antigravity: `agy usage --json` → janelas por grupo; reset no passado (grupo sem uso) some no conta()
+_run, _bin, _now = coleta.run, coleta.AGY_BIN, time.time()
+_fut = time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime(_now + 4 * 3600))
+_sem = time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime(_now + 5 * 86400))
+saida = json.dumps({'command': {'data': {'groups': [
+    {'name': 'Gemini Models', 'buckets': [{'window': '5h', 'remaining_fraction': 0.6, 'reset_time': _fut},
+                                          {'window': 'weekly', 'remaining_fraction': 0.9, 'reset_time': _sem}]},
+    {'name': 'Claude and GPT models', 'buckets': [{'window': '5h', 'remaining_fraction': 1, 'reset_time': '1970-01-01T00:00:00Z'}]}]}}})
+coleta.run, coleta.AGY_BIN = (lambda *a, **k: (0, saida, '')), ['/bin/sh']
+coleta._agy_ler()
+assert set(coleta.AGY['jan']) == {'Gemini|five_hour', 'Gemini|seven_day', 'Claude/GPT|five_hour'}, coleta.AGY
+coleta.AGY['quando'] = _now  # não dispara outra leitura
+c = coleta.conta({'nome': 'Antigravity', 'fonte': 'agy-uso', 'app': []}, _now)
+assert c['pct'] == 40 and c['janela'] == '5h' and [j['rotulo'] for j in c['janelas']] == ['Gemini 5h', 'Gemini semana'], c
+assert c['card'][0] == 'Gemini 5h 40% · Gemini semana 10%' and c['tempo'] == 20 and c['ritmo'] == 'acima', c
+coleta.run, coleta.AGY_BIN = _run, _bin
+print('ok ritmo e antigravity')

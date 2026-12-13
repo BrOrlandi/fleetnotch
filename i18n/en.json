@@ -791,5 +791,18 @@
   "Cache 1 h": "Cache 1 h",
   "OK": "OK",
   "Esta conta não tem fonte local de uso (Ajustes › IA › De onde vem o uso).": "This account has no local usage source (Settings › AI › Usage source).",
-  "Conta não encontrada": "Account not found"
+  "Conta não encontrada": "Account not found",
+  "Mostrar junto dos Macs, com anéis": "Show next to the Macs, with rings",
+  "acima do ritmo": "above pace",
+  "no ritmo": "on pace",
+  "abaixo do ritmo": "below pace",
+  "projeção {0}%": "projected {0}%",
+  "pausa {0}": "pause {0}",
+  "{0}% usado · {1}% da janela passou · {2}": "{0}% used · {1}% of the window elapsed · {2}",
+  "{0}% do tempo": "{0}% of the time",
+  "ritmo {0} · projeção {1}%": "pace {0} · projected {1}%",
+  "abaixo": "below",
+  "na média": "on track",
+  "acima": "above",
+  "lendo o agy usage…": "reading agy usage…"
 }

@@ -13,6 +13,7 @@ struct CMaquina: Codable, Identifiable, Equatable {
 }
 struct CServidor: Codable, Identifiable, Equatable {
     var id = UUID().uuidString, nome = "", host = "", usuario = "", porta = 22, servicos: [String] = [], docker = false, icone = "", visivel = true
+    var computador = false  // aparece entre os Macs (anéis de satélite), não só no bloco de servidores
 }
 /// Periférico renomeado e/ou com ícone trocado (chave = id do periférico na gaveta, ex.: "bMagic Keyboard"). Vazio = padrão.
 struct CAparelho: Codable, Equatable {
@@ -546,6 +547,7 @@ struct AbaServidores: View {
                                                                 set: { s.servicos = $0.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty } }),
                               prompt: Text(verbatim: "nginx, postgresql, docker"))
                     Toggle(t("Containers Docker"), isOn: $s.docker)
+                    Toggle(t("Mostrar junto dos Macs, com anéis"), isOn: $s.computador)
                     LinhaIcone(valor: $s.icone, padrao: "sf:server.rack")
                     Toggle(t("Mostrar na ilha"), isOn: $s.visivel)
                     Button(t("Voltar ao padrão (nome do host, ícone de servidor)")) { s.nome = s.host; s.icone = "" }
@@ -676,6 +678,7 @@ struct AbaIA: View {
                     Picker(t("De onde vem o uso"), selection: $c.fonte) {
                         Text(verbatim: "Claude Code").tag("claude-perfil")
                         Text(t("Codex (sessões)")).tag("codex-sessoes")
+                        Text(verbatim: "Antigravity (agy usage)").tag("agy-uso")
                         Text(t("Sem fonte (só o logo)")).tag("")
                     }
                     if c.fonte == "claude-perfil" {

@@ -194,6 +194,14 @@ struct Maquina: Decodable {
 struct Conta: Decodable {
     let id: String?; let rotulo: String; let pct: Int; let nivel: Int; let card: [String]; let janela: String?; let reset: String?; let limite: Bool?
     let ferramenta: String?; let app: String?; let semFonte: Bool?; let semLogin: Bool?
+    // ritmo (coleta.ritmo): tempo = % da janela que já passou; ritmo = abaixo | media | acima; pausa = parado até voltar ao ritmo
+    var tempo: Int? = nil; var ritmo: String? = nil; var projecao: Int? = nil; var pausa: String? = nil
+    var janelas: [JanelaConta]? = nil
+}
+/// Uma janela de cota da conta (5 h, semana; no Antigravity, por grupo de modelos), com o ritmo dela.
+struct JanelaConta: Decodable, Equatable {
+    let janela: String; let rotulo: String; let pct: Int; let reset: String?
+    var tempo: Int? = nil; var ritmo: String? = nil; var projecao: Int? = nil; var pausa: String? = nil
 }
 struct Estado: Decodable {
     let barra: String; let pico: String?; let atualizado: String?; let painel: String?
@@ -476,6 +484,70 @@ struct Logo: View {
     }
 }
 
+/// Cor e seta do ritmo de consumo: abaixo (verde, ↓), na média (amarelo, →), acima (vermelho, ↑).
+enum Ritmo {
+    static func cor(_ r: String?) -> Color {
+        switch r { case "acima": return Paleta.vermelho; case "media": return Color(hex: "#FFD60A"); default: return Color(hex: "#30D158") }
+    }
+    static func seta(_ r: String?) -> String { r == "acima" ? "arrow.up" : r == "media" ? "arrow.right" : "arrow.down" }
+    static func nome(_ r: String?) -> String { r == "acima" ? t("acima do ritmo") : r == "media" ? t("no ritmo") : t("abaixo do ritmo") }
+    /// "↑ acima do ritmo · projeção 140% · pausa 2h 10min", ou nil sem ritmo (começo da janela ou sem dado).
+    static func texto(ritmo: String?, projecao: Int?, pausa: String?) -> String? {
+        guard let r = ritmo else { return nil }
+        return [nome(r), projecao.map { t("projeção {0}%", $0) }, pausa.map { t("pausa {0}", $0) }].compactMap { $0 }.joined(separator: " · ")
+    }
+}
+
+/// Seta colorida do ritmo, ao lado do %.
+struct SetaRitmo: View {
+    let ritmo: String?, tamanho: CGFloat
+    var body: some View {
+        if let r = ritmo {
+            Image(systemName: Ritmo.seta(r)).font(.system(size: tamanho, weight: .bold)).foregroundStyle(Ritmo.cor(r)).help(Ritmo.nome(r))
+        }
+    }
+}
+
+/// Anel de uso de uma conta de IA com a "barra de fundo" do ritmo (como o statusline do Claude Code): o trecho entre o uso e
+/// o tanto da janela que já passou fica apagado (tempo que passou sem gastar) e um tique marca onde o uso "deveria" estar
+/// agora. Uso passando do tique = acima do ritmo.
+struct AnelConta: View {
+    var visual = Paleta.v
+    let c: Conta, diametro: CGFloat, linha: CGFloat
+    var body: some View {
+        let sem = c.nivel < 0, pct = max(0, min(c.pct, 100)), tp = max(0, min(c.tempo ?? -1, 100))
+        ZStack {
+            Anel(valor: sem ? 0 : c.pct, cor: Paleta.corConta(c), diametro: diametro, linha: linha)
+            if !sem, c.tempo != nil {
+                if tp > pct {
+                    Circle().inset(by: linha / 2).trim(from: CGFloat(pct) / 100, to: CGFloat(tp) / 100)
+                        .stroke(Color.white.opacity(Paleta.contraste ? 0.4 : 0.24), style: StrokeStyle(lineWidth: linha, lineCap: .butt))
+                        .rotationEffect(.degrees(-90))
+                }
+                if tp > 0 && tp < 100 {
+                    Capsule().fill(Ritmo.cor(c.ritmo)).frame(width: max(1.5, linha * 0.5), height: linha + 3)
+                        .offset(y: -(diametro / 2 - linha / 2)).rotationEffect(.degrees(Double(tp) * 3.6))
+                }
+            }
+        }.frame(width: diametro, height: diametro)
+        .help(Ritmo.texto(ritmo: c.ritmo, projecao: c.projecao, pausa: c.pausa).map { t("{0}% usado · {1}% da janela passou · {2}", c.pct, c.tempo ?? 0, $0) } ?? "")
+    }
+}
+
+/// Barra horizontal de uma janela com o mesmo fundo de ritmo do AnelConta.
+struct BarraRitmo: View {
+    let pct: Int, tempo: Int?, ritmo: String?, largura: CGFloat, cor: Color
+    var body: some View {
+        let f = { (v: Int) in largura * CGFloat(max(0, min(v, 100))) / 100 }
+        ZStack(alignment: .leading) {
+            Capsule().fill(Color.white.opacity(Paleta.contraste ? 0.22 : 0.1))
+            if let tp = tempo, tp > pct { Capsule().fill(Color.white.opacity(Paleta.contraste ? 0.4 : 0.22)).frame(width: f(tp)) }
+            Capsule().fill(cor).frame(width: max(f(pct), pct > 0 ? 6 : 0))
+            if let tp = tempo, tp > 0, tp < 100 { Capsule().fill(Ritmo.cor(ritmo)).frame(width: 2, height: 12).offset(x: f(tp) - 1) }
+        }.frame(width: largura, height: 6)
+    }
+}
+
 /// Medidor circular: trilho na própria cor bem apagada (como os anéis do Apple Watch) e arco começando ao meio-dia.
 /// Com estilo (Ajustes › Aparência › Anéis): degradê ao longo do arco, espessura, trilho, brilho e ponta. A cor de estado
 /// (âmbar/vermelho), quando vem, ganha do estilo: o que pede atenção nunca fica bonito demais pra ser visto.
@@ -504,8 +576,9 @@ struct Anel: View {
 struct Aneis: View {
     var visual = Paleta.v  // o gosto como entrada: quem cria a view com a config nova muda a entrada, e ela redesenha
     let md: Medidas, nv: Niveis?, diametro: CGFloat, linha: CGFloat
+    var linux = false  // servidor Linux: sem GPU nem temperatura, o anel delas mostra o disco
     var body: some View {
-        let k = Paleta.v.metricas + ["cpu", "gpu", "ram"]
+        let k = Aneis.chaves(linux: linux)
         ZStack {
             ForEach(0..<3, id: \.self) { i in
                 Anel(valor: md.valor(k[i]), cor: Paleta.metrica(i, nivel: nv?.valor(k[i]) ?? 0), diametro: diametro - CGFloat(i) * 2 * (linha + 2), linha: linha,
@@ -514,6 +587,18 @@ struct Aneis: View {
         }
         // dica do sistema ao parar o mouse: diz qual anel é qual sem depender da legenda do rodapé
         .help((0..<3).map { "\(nomeMetrica(k[$0])) \(md.texto(k[$0]))" }.joined(separator: " · "))
+    }
+}
+
+extension Aneis {
+    /// As métricas dos 3 anéis, na ordem dos Ajustes. No Linux, GPU e temperatura viram disco (sem repetir) e o que faltar
+    /// sai de CPU, RAM e disco.
+    static func chaves(linux: Bool) -> [String] {
+        let base = Paleta.v.metricas + ["cpu", "gpu", "ram"]
+        guard linux else { return base }
+        var r: [String] = []
+        for c in base.map({ $0 == "gpu" || $0 == "temp" ? "disco" : $0 }) + ["cpu", "ram", "disco"] where !r.contains(c) { r.append(c) }
+        return r
     }
 }
 
@@ -760,7 +845,7 @@ struct Mostrador: View {
         switch b {
         case "topo": return !agentes.isEmpty || !contas.isEmpty
         case "macs": return cfg.modulos.macs && (!e.maquinas.isEmpty || !cfg.maquinas.isEmpty)
-        case "servidores": return cfg.modulos.servidores && !(e.servidores ?? []).isEmpty
+        case "servidores": return cfg.modulos.servidores && !servidoresBloco.isEmpty
         case "email": return cfg.modulos.email && e.email != nil
         case "orca": return cfg.modulos.orca && e.orca?.aberto == true
         case "sincronizacao": return cfg.modulos.sincronizacao && e.sincronizacao != nil
@@ -859,15 +944,15 @@ struct Mostrador: View {
     }
 
     @ViewBuilder func macs(on: [Maquina], off: [Maquina], aps: [Aparelho], foco: Maquina?) -> some View {
-        let sats = Array(on.dropFirst().prefix(4)), esq = sats.enumerated().filter { $0.offset % 2 == 0 }.map(\.element).reversed()
+        let sats: [Sat] = on.dropFirst().prefix(4).map { Sat.mac($0) } + satServidores(on).map { Sat.srv($0) }, esq = sats.enumerated().filter { $0.offset % 2 == 0 }.map(\.element).reversed()
         let dir = sats.enumerated().filter { $0.offset % 2 == 1 }.map(\.element), lado = CGFloat(max(esq.count, dir.count)) * 104
         VStack(spacing: 0) {
             if let h = on.first {
                 HStack(alignment: .top, spacing: 0) {
-                    HStack(alignment: .top, spacing: 0) { ForEach(Array(esq), id: \.nome) { satelite($0) } }.frame(width: lado, alignment: .trailing)
+                    HStack(alignment: .top, spacing: 0) { ForEach(Array(esq)) { sat($0) } }.frame(width: lado, alignment: .trailing)
                     Heroi(q: h).opacity(luz("mac:" + (h.nome ?? ""))).contentShape(Rectangle())
                         .alvo("mac:" + (h.nome ?? "")).onTapGesture { abrir("mac:" + (h.nome ?? "")) }.editavel("editar:mac:" + (h.id ?? ""), abrir).frame(width: 176)
-                    HStack(alignment: .top, spacing: 0) { ForEach(dir, id: \.nome) { satelite($0) } }.frame(width: lado, alignment: .leading)
+                    HStack(alignment: .top, spacing: 0) { ForEach(dir) { sat($0) } }.frame(width: lado, alignment: .leading)
                 }
             } else {
                 Vazio(texto: e.barra.contains("parado") ? t("Coletor parado · reiniciando") : off.isEmpty ? t("Coletando a frota…") : t("Nenhum Mac respondeu"))
@@ -890,12 +975,36 @@ struct Mostrador: View {
         }
     }
 
+    /// Servidores marcados "junto dos Macs" que estão no ar e cabem nas vagas de satélite (até 4, depois dos Macs).
+    /// Sem Mac no ar, offline ou sem vaga: continuam no bloco de servidores.
+    func satServidores(_ on: [Maquina]) -> [Servidor] {
+        guard cfg.modulos.servidores, cfg.modulos.macs, !on.isEmpty else { return [] }
+        let vagas = max(0, 4 - (on.count - 1))
+        return Array((e.servidores ?? []).filter { s in s.online && s.medidas != nil && cfg.servidores.contains { $0.id == s.id && $0.computador } }.prefix(vagas))
+    }
+
+    /// O bloco de servidores sem os que já aparecem como satélite.
+    var servidoresBloco: [Servidor] {
+        let junto = Set(satServidores(e.maquinas.filter { $0.medidas != nil }).map { $0.id ?? $0.nome })
+        return (e.servidores ?? []).filter { !junto.contains($0.id ?? $0.nome) }
+    }
+
+    @ViewBuilder func sat(_ x: Sat) -> some View {
+        switch x {
+        case .mac(let q): satelite(q)
+        case .srv(let s):
+            let chave = "servidor:" + (s.id ?? s.nome)
+            SateliteServidor(s: s, icone: cfg.servidores.first { $0.id == s.id }?.icone ?? "").opacity(luz(chave)).contentShape(Rectangle())
+                .alvo(chave).onTapGesture { abrir(chave) }.editavel("editar:srv:" + (s.id ?? ""), abrir).frame(width: 104)
+        }
+    }
+
     @ViewBuilder var servidores: some View {
-        if Paleta.leve { HStack(spacing: 14) { iconesServidores }.frame(maxWidth: .infinity) } else { servidoresFull(e.servidores ?? []) }
+        if Paleta.leve { HStack(spacing: 14) { iconesServidores }.frame(maxWidth: .infinity) } else { servidoresFull(servidoresBloco) }
     }
 
     @ViewBuilder var iconesServidores: some View {
-                ForEach(e.servidores ?? [], id: \.nome) { s in
+                ForEach(servidoresBloco, id: \.nome) { s in
                     PratoSinal(sinal: !s.online ? Paleta.estado(2) : s.alerta.map { Paleta.estado($0.nivel) }) {
                         IconeDispositivo(valor: cfg.servidores.first { $0.id == s.id }?.icone.nilSeVazio ?? "sf:server.rack", tamanho: 34)
                     }.opacity(s.online ? luz("servidor:" + (s.id ?? s.nome)) : 0.5).contentShape(Rectangle())
@@ -961,7 +1070,8 @@ struct Mostrador: View {
                 let base: String = "\(c.rotulo)  ·  \(c.ferramenta ?? "")  ·  "
                 if c.nivel < 0 { return (base + c.card.joined(separator: "  ·  "), Paleta.secundario) }
                 let volta: String = t("volta {0}", c.reset ?? "—")
-                let txt: String = base + usoJanela(c) + "  ·  " + volta + "  ·  " + t("clique pra ver por modelo")
+                let rit: String = Ritmo.texto(ritmo: c.ritmo, projecao: c.projecao, pausa: c.pausa).map { "  ·  " + $0 } ?? ""
+                let txt: String = base + usoJanela(c) + rit + "  ·  " + volta + "  ·  " + t("clique pra ver por modelo")
                 return (txt, c.nivel >= 1 ? Paleta.estado(c.nivel) : Paleta.secundario)
             }
             if h.hasPrefix("ap:"), let a = aps.first(where: { "ap:" + $0.id == h }) { return (a.detalhe, Paleta.secundario) }
@@ -1081,6 +1191,39 @@ struct Satelite: View {
     }
 }
 
+/// Servidor Linux marcado "junto dos Macs": o mesmo satélite de anéis, com o disco no lugar da GPU e da temperatura.
+struct SateliteServidor: View {
+    var visual = Paleta.v
+    let s: Servidor
+    var icone = ""
+    var body: some View {
+        let md = s.medidas ?? MedidasS(cpu: 0, ram: 0, disco: 0)
+        VStack(spacing: 0) {
+            ZStack {
+                Aneis(md: Medidas(cpu: md.cpu, gpu: 0, ram: md.ram, carga: md.cpu, disco: md.disco),
+                      nv: s.niveis.map { Niveis(cpu: $0.cpu, gpu: 0, ram: $0.ram, disco: $0.disco) }, diametro: 72, linha: 3.5, linux: true)
+                IconeDispositivo(valor: icone.isEmpty ? "sf:server.rack" : icone, tamanho: 30)
+                if let a = s.alerta { Selo(a: Alerta(texto: a.texto, nivel: a.nivel, tipo: a.tipo), tamanho: 16).position(x: 62, y: 62) }
+            }.frame(width: 72, height: 72)
+            if !Paleta.leve {
+                Text(s.nome).font(.system(size: 11, weight: .medium)).foregroundStyle(Paleta.secundario)
+                    .multilineTextAlignment(.center).lineLimit(2).fixedSize(horizontal: false, vertical: true).padding(.top, 8).transition(.opacity)
+            }
+        }.padding(.top, 28)
+    }
+}
+
+/// Uma vaga de satélite em volta do mostrador central: um Mac ou um servidor marcado "junto dos Macs".
+enum Sat: Identifiable {
+    case mac(Maquina), srv(Servidor)
+    var id: String {
+        switch self {
+        case .mac(let q): return "mac:" + (q.nome ?? "")
+        case .srv(let s): return "servidor:" + (s.id ?? s.nome)
+        }
+    }
+}
+
 /// "● CPU 9  ● GPU 0  ● RAM 53": o ponto colorido liga o número ao anel e o nome diz qual é (sem depender da legenda).
 struct Numeros: View {
     var visual = Paleta.v  // o gosto como entrada: quem cria a view com a config nova muda a entrada, e ela redesenha
@@ -1107,13 +1250,16 @@ struct GaugeConta: View {
         let sem = c.nivel < 0, semLogin = c.semLogin == true
         VStack(spacing: 4) {
             ZStack {
-                Anel(valor: sem ? 0 : c.pct, cor: Paleta.corConta(c), diametro: 40, linha: 3)
+                AnelConta(c: c, diametro: 40, linha: 3)
                 Logo(c: c, tamanho: 20).opacity(semLogin ? 0.4 : 1)
             }.frame(width: 40, height: 40)
             if !Paleta.leve {
-                Text(semLogin ? t("sem login") : sem ? "—" : "\(c.pct)%").font(.system(size: semLogin ? 10 : 11, weight: .semibold, design: .rounded).monospacedDigit())
-                    .foregroundStyle(c.nivel >= 1 ? Paleta.estado(c.nivel) : semLogin ? Paleta.terciario : Paleta.secundario).lineLimit(1)
-                    .contentTransition(.numericText(value: Double(c.pct)))
+                HStack(spacing: 2) {
+                    Text(semLogin ? t("sem login") : sem ? "—" : "\(c.pct)%").font(.system(size: semLogin ? 10 : 11, weight: .semibold, design: .rounded).monospacedDigit())
+                        .foregroundStyle(c.nivel >= 1 ? Paleta.estado(c.nivel) : semLogin ? Paleta.terciario : Paleta.secundario).lineLimit(1)
+                        .contentTransition(.numericText(value: Double(c.pct)))
+                    if !sem { SetaRitmo(ritmo: c.ritmo, tamanho: 8) }
+                }
             }
         }.frame(width: semLogin && !Paleta.leve ? 56 : 48)
     }
