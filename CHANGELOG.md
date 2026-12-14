@@ -11,7 +11,9 @@
   limit), asked every 2 minutes to the Grok CLI itself (`grok agent stdio`, ACP method `x.ai/billing`, the same data as its
   `/usage`), with a bundled Grok logo.
 - **Settings button in the drawer** (gear, top left), besides the menu bar item and right-clicking the notch.
-- **Hide groups of the connected strip** (displays, network/Wi-Fi, Bluetooth, USB, disks, sound) in Appearance.
+- **Connected strip on/off** in Appearance, and which groups it shows (displays, network/Wi-Fi, Bluetooth, USB, disks, sound).
+- **Smoother Appearance settings**: ring thumbnails are rasterized, the live preview fills once instead of looping, and a
+  ring without glow no longer pays for a shadow.
 - **Quick Ask on/off in Appearance** too (same switch as General › Modules).
 - **Servers next to the Macs**: a server marked "Show next to the Macs, with rings" joins the Mac satellites (CPU, RAM, disk).
 

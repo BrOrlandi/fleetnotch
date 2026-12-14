@@ -833,6 +833,7 @@ struct MiniIlha: View {
             }.padding(.top, 10)
         }
         .frame(width: 170, height: 96)
+        .drawingGroup()
         .animation(Paleta.reduzir ? nil : .spring(response: 0.4, dampingFraction: 0.9), value: leve)
     }
 }
@@ -853,6 +854,7 @@ struct GaleriaPresets: View {
                             AmostraAneis(estilo: p, diametro: 46, linha: 4.5)
                         }
                         .frame(width: 64, height: 64)
+                        .drawingGroup()  // uma textura por miniatura: o scroll da Aparência não redesenha 3 degradês com brilho por estilo
                         .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(sel ? Color.accentColor : .clear, lineWidth: 2.5).padding(-3))
                         Text(p.id == "personalizado" ? t("Personalizado") : p.nome).font(.system(size: 11, weight: sel ? .semibold : .regular))
                             .lineLimit(2).multilineTextAlignment(.center).minimumScaleFactor(0.85).frame(height: 28, alignment: .top)
@@ -929,7 +931,8 @@ struct EditorAneis: View {
     }
 }
 
-/// A prévia ao vivo: os anéis do estilo enchendo devagar (Reduzir movimento: parados) e o anel em edição em destaque.
+/// A prévia ao vivo: os anéis do estilo enchendo uma vez ao aparecer (Reduzir movimento: parados) e o anel em edição em
+/// destaque. Sem animação em laço: ela redesenhava a prévia a cada quadro e pesava no scroll da Aparência.
 struct PreviaViva: View {
     let estilo: CEstilo, anel: Int
     @StateObject private var cheio = Local(false)
@@ -941,7 +944,7 @@ struct PreviaViva: View {
                     Anel(valor: cheio.v ? [78, 52, 88][i] : [62, 38, 70][i], cor: Color(hex: estilo.aneis[i].cor), diametro: 130 - CGFloat(i) * 2 * 14, linha: 12,
                          estilo: estilo.aneis[i]).opacity(i == anel ? 1 : 0.78)
                 }
-            }.frame(width: 130, height: 130)
+            }.frame(width: 130, height: 130).drawingGroup()
             HStack(spacing: 8) {
                 ForEach(0..<3, id: \.self) { i in
                     Circle().fill(Color(hex: estilo.aneis[i].cor)).frame(width: 5, height: 5).opacity(i == anel ? 1 : 0.5)
@@ -952,7 +955,7 @@ struct PreviaViva: View {
         .environment(\.colorScheme, .dark)
         .onAppear {
             guard !Paleta.reduzir else { cheio.v = true; return }
-            withAnimation(.easeInOut(duration: 2.4).repeatForever(autoreverses: true)) { cheio.v = true }
+            withAnimation(.easeOut(duration: 1.2)) { cheio.v = true }
         }
     }
 }
@@ -995,7 +998,8 @@ struct OpcoesVisuais: View {
                 Text(t("Todos os sinais")).tag("completo"); Text(t("Só o que pede atenção")).tag("alertas"); Text(t("Só o notch, sem sinais")).tag("vazio")
             }
             if let p = pergunta { Toggle(t("Mostrar a Pergunta rápida na gaveta"), isOn: p) }
-            LabeledContent(t("Faixa de conectados")) {
+            Toggle(t("Mostrar os conectados de cada Mac (monitor, som, USB, Wi-Fi…)"), isOn: $v.faixa)
+            if v.faixa { LabeledContent(t("Na faixa")) {
                 HStack(spacing: 10) {
                     ForEach(gruposFaixa, id: \.0) { g in
                         Toggle(g.1, isOn: Binding(get: { !v.faixaOculta.contains(g.0) }, set: { on in
@@ -1004,7 +1008,7 @@ struct OpcoesVisuais: View {
                         })).toggleStyle(.checkbox)
                     }
                 }
-            }
+            } }
             Toggle(t("Abrir a gaveta ao passar o mouse no notch"), isOn: $v.abrirNoHover)
             Toggle(t("Som e toque ao abrir e fechar"), isOn: $v.somAbrir)
             Toggle(t("Tocar um som quando algo ficar crítico"), isOn: $v.somAlerta)

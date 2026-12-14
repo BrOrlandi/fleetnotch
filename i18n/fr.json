@@ -809,7 +809,8 @@
   "lendo o uso do Grok…": "lecture de l'usage de Grok…",
   "mês": "mois",
   "{0}% do mês": "{0}% du mois",
-  "Faixa de conectados": "Bande des connectés",
   "Monitores": "Écrans",
-  "Som": "Son"
+  "Som": "Son",
+  "Mostrar os conectados de cada Mac (monitor, som, USB, Wi-Fi…)": "Afficher ce qui est branché sur chaque Mac (écran, son, USB, Wi-Fi…)",
+  "Na faixa": "Dans la bande"
 }

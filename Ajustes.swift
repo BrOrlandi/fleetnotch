@@ -62,6 +62,7 @@ struct CVisual: Codable, Equatable {
     var modo = "full", destaque = "#64D2FF", densidade = "padrao", metricas = ["cpu", "gpu", "ram"], numeros = "compactos"
     var notch = "completo", abrirNoHover = false, somAbrir = false, somAlerta = false, atalhoTecla = "ctrl-opt-space", atalhoAcao = "pergunta"
     var estilo = CEstilo(), presets: [CEstilo] = [], copiados = CCopiados()
+    var faixa = true  // a faixa de conectados (monitor, som, USB, Wi-Fi…) embaixo dos Macs na gaveta
     var faixaOculta: [String] = []  // grupos fora da faixa de conectados da gaveta: "monitor", "rede", "bluetooth", "usb", "disco", "som"
 }
 /// Preço por milhão de tokens (USD) de um modelo, pelo prefixo do id. Vazio na config = a tabela padrão do modelos.py.

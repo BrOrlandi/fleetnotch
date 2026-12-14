@@ -580,8 +580,16 @@ struct Anel: View {
                 .stroke(AngularGradient(colors: [cor, fim], center: .center, startAngle: .degrees(0), endAngle: .degrees(360 * Double(max(frac, 0.01)))),
                         style: StrokeStyle(lineWidth: w, lineCap: (e?.redonda ?? true) ? .round : .butt))
                 .rotationEffect(.degrees(-90))
-                .shadow(color: brilho > 0 ? fim.opacity(0.9 * brilho) : .clear, radius: brilho * w * 1.2)
+                .modifier(Brilho(cor: fim, brilho: brilho, w: w))
         }.frame(width: diametro, height: diametro)
+    }
+}
+
+/// O brilho do anel: sombra só quando o estilo pede (sombra, mesmo transparente, é uma passada a mais por anel).
+struct Brilho: ViewModifier {
+    let cor: Color, brilho: CGFloat, w: CGFloat
+    func body(content: Content) -> some View {
+        if brilho > 0 { content.shadow(color: cor.opacity(0.9 * brilho), radius: brilho * w * 1.2) } else { content }
     }
 }
 
@@ -845,7 +853,7 @@ struct Mostrador: View {
     var body: some View {
         let on = e.maquinas.filter { $0.medidas != nil }, off = e.maquinas.filter { $0.medidas == nil }
         let foco = on.first { "mac:" + ($0.nome ?? "") == ilha.hover } ?? on.first  // conectados do Mac sob o mouse; senão a central
-        let aps = aparelhos(foco, nomes: cfg.aparelhos).filter { !cfg.visual.faixaOculta.contains(grupoFaixa($0)) }
+        let aps = !cfg.visual.faixa ? [] : aparelhos(foco, nomes: cfg.aparelhos).filter { !cfg.visual.faixaOculta.contains(grupoFaixa($0)) }
         let r = Paleta.respiro
         VStack(spacing: 0) {
             ForEach(Array(linhas().enumerated()), id: \.element) { i, linha in

@@ -809,7 +809,8 @@
   "lendo o uso do Grok…": "reading Grok usage…",
   "mês": "month",
   "{0}% do mês": "{0}% of the month",
-  "Faixa de conectados": "Connected strip",
   "Monitores": "Displays",
-  "Som": "Sound"
+  "Som": "Sound",
+  "Mostrar os conectados de cada Mac (monitor, som, USB, Wi-Fi…)": "Show what is connected to each Mac (display, sound, USB, Wi-Fi…)",
+  "Na faixa": "In the strip"
 }
