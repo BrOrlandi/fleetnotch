@@ -195,13 +195,13 @@ struct Conta: Decodable {
     let id: String?; let rotulo: String; let pct: Int; let nivel: Int; let card: [String]; let janela: String?; let reset: String?; let limite: Bool?
     let ferramenta: String?; let app: String?; let semFonte: Bool?; let semLogin: Bool?
     // ritmo (coleta.ritmo): tempo = % da janela que já passou; ritmo = abaixo | media | acima; pausa = parado até voltar ao ritmo
-    var tempo: Int? = nil; var ritmo: String? = nil; var projecao: Int? = nil; var pausa: String? = nil
+    var tempo: Int? = nil; var ritmo: String? = nil; var projecao: Int? = nil; var pausa: String? = nil; var pausaCurta: String? = nil
     var janelas: [JanelaConta]? = nil
 }
 /// Uma janela de cota da conta (5 h, semana; no Antigravity, por grupo de modelos), com o ritmo dela.
 struct JanelaConta: Decodable, Equatable {
     let janela: String; let rotulo: String; let pct: Int; let reset: String?
-    var tempo: Int? = nil; var ritmo: String? = nil; var projecao: Int? = nil; var pausa: String? = nil
+    var tempo: Int? = nil; var ritmo: String? = nil; var projecao: Int? = nil; var pausa: String? = nil; var pausaCurta: String? = nil
 }
 struct Estado: Decodable {
     let barra: String; let pico: String?; let atualizado: String?; let painel: String?
@@ -497,12 +497,20 @@ struct Logo: View {
     }
 }
 
-/// Cor e seta do ritmo de consumo: abaixo (verde, ↓), na média (amarelo, →), acima (vermelho, ↑).
+/// Cor e símbolo do ritmo de consumo: chevron para baixo (verde) abaixo, ponto (amarelo) no ritmo, chevron para cima
+/// (vermelho) acima. Chevron duplo quando a projeção passa longe: ≥ 120% (vai estourar) ou ≤ 60% (sobra muito).
 enum Ritmo {
     static func cor(_ r: String?) -> Color {
         switch r { case "acima": return Paleta.vermelho; case "media": return Color(hex: "#FFD60A"); default: return Color(hex: "#30D158") }
     }
-    static func seta(_ r: String?) -> String { r == "acima" ? "arrow.up" : r == "media" ? "arrow.right" : "arrow.down" }
+    static func seta(_ r: String?, projecao: Int? = nil) -> String {
+        let p = projecao ?? 100
+        switch r {
+        case "acima": return p >= 120 ? "chevron.up.2" : "chevron.up"
+        case "media": return "circle.fill"
+        default: return p <= 60 ? "chevron.down.2" : "chevron.down"
+        }
+    }
     static func nome(_ r: String?) -> String { r == "acima" ? t("acima do ritmo") : r == "media" ? t("no ritmo") : t("abaixo do ritmo") }
     /// "↑ acima do ritmo · projeção 140% · pausa 2h 10min", ou nil sem ritmo (começo da janela ou sem dado).
     static func texto(ritmo: String?, projecao: Int?, pausa: String?) -> String? {
@@ -511,13 +519,26 @@ enum Ritmo {
     }
 }
 
-/// Seta colorida do ritmo, ao lado do %.
+/// Chevron colorido do ritmo, ao lado do %. No ritmo vira um ponto pequeno: o normal fica quieto, só o desvio chama atenção.
 struct SetaRitmo: View {
     let ritmo: String?, tamanho: CGFloat
+    var projecao: Int? = nil
     var body: some View {
         if let r = ritmo {
-            Image(systemName: Ritmo.seta(r)).font(.system(size: tamanho, weight: .bold)).foregroundStyle(Ritmo.cor(r)).help(Ritmo.nome(r))
+            Image(systemName: Ritmo.seta(r, projecao: projecao)).font(.system(size: r == "media" ? tamanho * 0.5 : tamanho, weight: .bold))
+                .foregroundStyle(Ritmo.cor(r)).frame(width: tamanho, height: tamanho).help(Ritmo.nome(r))
         }
+    }
+}
+
+/// Embaixo do %, quando o uso passou do ritmo: quanto tempo parado até voltar ao ritmo ideal (como o "pause" do statusline).
+struct PausaRitmo: View {
+    let pausa: String
+    var body: some View {
+        HStack(spacing: 1.5) {
+            Image(systemName: "pause.fill").font(.system(size: 6.5, weight: .bold))
+            Text(pausa).font(.system(size: 9, weight: .semibold, design: .rounded).monospacedDigit())
+        }.foregroundStyle(Ritmo.cor("acima")).lineLimit(1).help(t("parado {0} volta ao ritmo", pausa))
     }
 }
 
@@ -962,7 +983,7 @@ struct Mostrador: View {
                 }.frame(width: 300, alignment: .leading)
             }
             Spacer(minLength: 24)
-            HStack(spacing: 12) {
+            HStack(alignment: .top, spacing: 12) {
                 ForEach(contas, id: \.rotulo) { c in
                     GaugeConta(c: c).opacity(luz("conta:" + c.rotulo)).contentShape(Rectangle()).alvo("conta:" + c.rotulo)
                         .onTapGesture { if c.semLogin == true { abrirOrca() } else { abrir("conta:" + (c.id ?? c.rotulo)) } }
@@ -1292,8 +1313,9 @@ struct GaugeConta: View {
                     Text(semLogin ? t("sem login") : sem ? "—" : "\(c.pct)%").font(.system(size: semLogin ? 10 : 11, weight: .semibold, design: .rounded).monospacedDigit())
                         .foregroundStyle(c.nivel >= 1 ? Paleta.estado(c.nivel) : semLogin ? Paleta.terciario : Paleta.secundario).lineLimit(1)
                         .contentTransition(.numericText(value: Double(c.pct)))
-                    if !sem { SetaRitmo(ritmo: c.ritmo, tamanho: 8) }
+                    if !sem { SetaRitmo(ritmo: c.ritmo, tamanho: 8, projecao: c.projecao) }
                 }
+                if !sem, c.ritmo == "acima", let pz = c.pausaCurta { PausaRitmo(pausa: pz) }
             }
         }.frame(width: semLogin && !Paleta.leve ? 56 : 48)
     }

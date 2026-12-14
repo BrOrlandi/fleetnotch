@@ -12,6 +12,9 @@
   `/usage`), with a bundled Grok logo.
 - **Settings button in the drawer** (gear, top left), besides the menu bar item and right-clicking the notch.
 - **Connected strip on/off** in Appearance, and which groups it shows (displays, network/Wi-Fi, Bluetooth, USB, disks, sound).
+- **Pace chevrons instead of arrows**: ⌄ below, a dot on pace, ⌃ above, doubled when the projection is far off
+  (≥ 120% or ≤ 60%); above pace, the ring shows the pause that brings you back on pace (⏸ 2h).
+- **Antigravity logo on dark gray** instead of white, to sit with the other logos in the dark drawer.
 - **Smoother Appearance settings**: ring thumbnails are rasterized, the live preview fills once instead of looping, and a
   ring without glow no longer pays for a shadow.
 - **Quick Ask on/off in Appearance** too (same switch as General › Modules).

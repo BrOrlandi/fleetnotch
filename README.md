@@ -91,8 +91,9 @@ dial, with CPU, RAM and disk rings (disk takes the GPU and temperature ring). Cl
   **Antigravity** (`agy usage --json`, read every 2 min, per model group) and **Grok** (the plan's weekly limit, asked every
   2 min to the Grok CLI over ACP, the same number as its `/usage`), with when each window resets.
 - **Pace**: behind each usage ring a dim arc shows how much of the window has already passed, and a tick marks where usage
-  "should" be right now. An arrow says if you are **below pace** (green ↓), **on pace** (yellow →) or **above pace** (red ↑),
-  with the projected usage at the end of the window and, when above, how long a pause brings you back on pace. The account
+  "should" be right now. A chevron says if you are **below pace** (green ⌄), **on pace** (yellow dot) or **above pace** (red ⌃),
+  doubled when the projection is far off (≥ 120% or ≤ 60%). Above pace, the ring also shows under the % how long a pause
+  brings you back on pace (⏸ 2h), like the Claude Code statusline. The account
   page shows one pace bar per window (5 h, week; per model group for Antigravity).
 - **Quick ask**: <kbd>⌃⌥Space</kbd>, type, <kbd>Return</kbd>. Answered by the **Claude Code or Codex CLI you are already signed in to**
   (no API key), in an empty temp folder, **with every tool disabled**. Or bring your own API key.

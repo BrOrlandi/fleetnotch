@@ -812,5 +812,6 @@
   "Monitores": "Écrans",
   "Som": "Son",
   "Mostrar os conectados de cada Mac (monitor, som, USB, Wi-Fi…)": "Afficher ce qui est branché sur chaque Mac (écran, son, USB, Wi-Fi…)",
-  "Na faixa": "Dans la bande"
+  "Na faixa": "Dans la bande",
+  "parado {0} volta ao ritmo": "en pause {0}, retour au rythme"
 }

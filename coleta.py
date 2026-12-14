@@ -3,7 +3,7 @@
 (sonda_linux.sh) em paralelo, local ou por SSH, e imprime UMA linha JSON já formatada. O app Swift só desenha o que
 sai daqui. Tudo que é do usuário (máquinas, contas, agentes, limites) vem do config.json; segredo só no Keychain.
 Rodar no terminal pra depurar: python3 coleta.py --uma"""
-import calendar, glob, json, os, plistlib, re, select, signal, subprocess, sys, threading, time, urllib.request
+import calendar, glob, json, math, os, plistlib, re, select, signal, subprocess, sys, threading, time, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
 from comum import (CACHE, N_, _launchctl, _limpa, _novas, _rabo_curto, carregar, data_curta, decimal, dur, pct, run, t)
@@ -445,7 +445,19 @@ def ritmo(j, p, reset, agora):
         r.update(projecao=round(proj), ritmo='abaixo' if proj < 97.5 else 'media' if proj <= 102.5 else 'acima')
         if r['ritmo'] == 'acima':
             r['pausa'] = dur(int(p / 100 * dur_s - passou))
+            r['pausaCurta'] = pausa_curta(p / 100 * dur_s - passou)
     return r
+
+
+def pausa_curta(s):
+    """Pausa grossa para caber embaixo do anel, como no statusline do Claude Code: minutos abaixo de 1 h, depois horas
+    arredondadas para cima (uma pausa menor que a mostrada não bastaria), depois dias."""
+    if s < 3600:
+        return f"{max(1, math.ceil(s / 60))}m"
+    h = math.ceil(s / 3600)
+    if h < 24:
+        return f"{h}h"
+    return f"{h // 24}d{h % 24}h" if h % 24 else f"{h // 24}d"
 
 
 LOGIN = {}  # (provedor, perfil) → (quando testou, logado): o teste de login roda no máximo a cada 5 min por conta

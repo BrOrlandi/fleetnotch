@@ -221,7 +221,7 @@ struct PaginaConta: View {
                     Text(j.rotulo).font(.system(size: 11, weight: .medium)).foregroundStyle(Paleta.secundario).frame(width: 110, alignment: .leading).lineLimit(1)
                     BarraRitmo(pct: j.pct, tempo: j.tempo, ritmo: j.ritmo, largura: 180, cor: Paleta.corConta(c))
                     Text("\(j.pct)%").font(.system(size: 11, weight: .semibold, design: .rounded).monospacedDigit()).frame(width: 34, alignment: .trailing)
-                    SetaRitmo(ritmo: j.ritmo, tamanho: 9).frame(width: 10)
+                    SetaRitmo(ritmo: j.ritmo, tamanho: 9, projecao: j.projecao).frame(width: 10)
                     Text([j.tempo.map { t("{0}% do tempo", $0) }, Ritmo.texto(ritmo: j.ritmo, projecao: j.projecao, pausa: j.pausa), j.reset.map { t("volta {0}", $0) }]
                             .compactMap { $0 }.joined(separator: " · "))
                         .font(.system(size: 10)).foregroundStyle(j.ritmo == "acima" ? Ritmo.cor(j.ritmo) : Paleta.terciario).lineLimit(1)

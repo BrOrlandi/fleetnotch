@@ -439,7 +439,8 @@ agora = 1_800_000_000
 assert coleta.ritmo('five_hour', 30, agora + 3 * 3600, agora) == {'tempo': 40, 'projecao': 75, 'ritmo': 'abaixo'}
 assert coleta.ritmo('seven_day', 50, agora + 3.5 * 86400, agora)['ritmo'] == 'media'
 r = coleta.ritmo('five_hour', 80, agora + 3 * 3600, agora)
-assert r['ritmo'] == 'acima' and r['projecao'] == 200 and r['pausa'] == '2h 0min', r  # 80% de 5 h = 4 h; passaram 2 h
+assert coleta.pausa_curta(59) == '1m' and coleta.pausa_curta(3601) == '2h' and coleta.pausa_curta(90000) == '1d1h' and coleta.pausa_curta(86400) == '1d'
+assert r['ritmo'] == 'acima' and r['projecao'] == 200 and r['pausa'] == '2h 0min' and r['pausaCurta'] == '2h', r  # 80% de 5 h = 4 h; passaram 2 h
 assert coleta.ritmo('five_hour', 5, agora + 4.9 * 3600, agora) == {'tempo': 2}  # começo da janela: sem seta
 assert coleta.ritmo('Gemini|seven_day', 50, agora + 3.5 * 86400, agora)['ritmo'] == 'media'  # janela com grupo (Antigravity)
 assert coleta.ritmo('90min', 10, agora + 3600, agora)['tempo'] == 33 and coleta.ritmo('x', 1, agora, agora) == {}

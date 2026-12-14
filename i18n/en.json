@@ -812,5 +812,6 @@
   "Monitores": "Displays",
   "Som": "Sound",
   "Mostrar os conectados de cada Mac (monitor, som, USB, Wi-Fi…)": "Show what is connected to each Mac (display, sound, USB, Wi-Fi…)",
-  "Na faixa": "In the strip"
+  "Na faixa": "In the strip",
+  "parado {0} volta ao ritmo": "idle for {0} gets back on pace"
 }

@@ -89,8 +89,9 @@ do mostrador central, com anéis de CPU, RAM e disco (o disco ocupa o anel da GP
 - **Uso das assinaturas de IA** em anéis: Claude (limites do Claude Code, por um [statusline de uma linha](#anel-do-claude)) e
   ChatGPT/Codex, com quando cada janela volta.
 - **Ritmo de consumo**: atrás de cada anel de uso, um arco apagado mostra quanto da janela já passou e um tique marca onde o uso
-  "deveria" estar agora. Uma seta diz se você está **abaixo do ritmo** (verde ↓), **no ritmo** (amarelo →) ou **acima** (vermelho ↑),
-  com a projeção pro fim da janela e, acima, quanto tempo de pausa te devolve ao ritmo. A página da conta mostra uma barra de ritmo
+  "deveria" estar agora. Um chevron diz se você está **abaixo do ritmo** (verde ⌄), **no ritmo** (ponto amarelo) ou **acima** (vermelho ⌃);
+  duplo quando a projeção passa longe (≥ 120% ou ≤ 60%). Acima do ritmo, embaixo do % aparece quanto tempo de pausa te
+  devolve ao ritmo (⏸ 2h), como no statusline do Claude Code. A página da conta mostra uma barra de ritmo
   por janela (5 h, semana; no Antigravity, por grupo de modelos).
 - **Antigravity**: a cota vem do próprio `agy usage --json` (lido a cada 2 min), por grupo de modelos.
 - **Grok**: o limite semanal do plano (SuperGrok/X Premium; ou o limite mensal de crédito), perguntado a cada 2 min ao próprio
