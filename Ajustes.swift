@@ -14,6 +14,7 @@ struct CMaquina: Codable, Identifiable, Equatable {
 struct CServidor: Codable, Identifiable, Equatable {
     var id = UUID().uuidString, nome = "", host = "", usuario = "", porta = 22, servicos: [String] = [], docker = false, icone = "", visivel = true
     var computador = false  // aparece entre os Macs (anéis de satélite), não só no bloco de servidores
+    var cartao = "pequeno"  // cartão no bloco de servidores: "pequeno" (uma linha de texto) ou "grande" (barras de CPU, memória e disco)
 }
 /// Periférico renomeado e/ou com ícone trocado (chave = id do periférico na gaveta, ex.: "bMagic Keyboard"). Vazio = padrão.
 struct CAparelho: Codable, Equatable {
@@ -550,6 +551,10 @@ struct AbaServidores: View {
                               prompt: Text(verbatim: "nginx, postgresql, docker"))
                     Toggle(t("Containers Docker"), isOn: $s.docker)
                     Toggle(t("Mostrar junto dos Macs, com anéis"), isOn: $s.computador)
+                    Picker(t("Cartão"), selection: $s.cartao) {
+                        Text(t("Pequeno")).tag("pequeno")
+                        Text(t("Grande, com barras")).tag("grande")
+                    }.disabled(s.computador)
                     LinhaIcone(valor: $s.icone, padrao: "sf:server.rack")
                     Toggle(t("Mostrar na ilha"), isOn: $s.visivel)
                     Button(t("Voltar ao padrão (nome do host, ícone de servidor)")) { s.nome = s.host; s.icone = "" }

@@ -15,6 +15,10 @@
 - **Pace chevrons instead of arrows**: ⌄ below, a dot on pace, ⌃ above, doubled when the projection is far off
   (≥ 120% or ≤ 60%); above pace, the ring shows the pause that brings you back on pace (⏸ 2h).
 - **Antigravity logo on dark gray** instead of white, to sit with the other logos in the dark drawer.
+- **Large server card** (Settings › Servers › Card): name on top and one horizontal bar each for CPU, memory and disk, in
+  the colors of the rings. The small one-line card stays the default.
+- **Connected strip row hides itself** when the strip is off (or every group is hidden) and no Mac is offline, so the
+  drawer gets shorter instead of keeping an empty black row.
 - **Smoother Appearance settings**: ring thumbnails are rasterized, the live preview fills once instead of looping, and a
   ring without glow no longer pays for a shadow.
 - **Quick Ask on/off in Appearance** too (same switch as General › Modules).

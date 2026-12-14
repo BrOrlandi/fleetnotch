@@ -813,5 +813,10 @@
   "Som": "Sound",
   "Mostrar os conectados de cada Mac (monitor, som, USB, Wi-Fi…)": "Show what is connected to each Mac (display, sound, USB, Wi-Fi…)",
   "Na faixa": "In the strip",
-  "parado {0} volta ao ritmo": "idle for {0} gets back on pace"
+  "parado {0} volta ao ritmo": "idle for {0} gets back on pace",
+  "Cartão": "Card",
+  "Pequeno": "Small",
+  "Grande, com barras": "Large, with bars",
+  "MEM": "MEM",
+  "DISCO": "DISK"
 }

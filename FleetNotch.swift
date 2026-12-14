@@ -1006,6 +1006,9 @@ struct Mostrador: View {
             } else {
                 Vazio(texto: e.barra.contains("parado") ? t("Coletor parado · reiniciando") : off.isEmpty ? t("Coletando a frota…") : t("Nenhum Mac respondeu"))
             }
+            // faixa desligada (ou com todos os grupos escondidos) e nenhum Mac offline: a linha some e a gaveta encolhe
+            let semFaixa = !cfg.visual.faixa || gruposFaixa.allSatisfy { cfg.visual.faixaOculta.contains($0.0) }
+            if !(semFaixa && off.isEmpty) {
             HStack(alignment: .top, spacing: 0) {
                 // a faixa inteira é UMA peça por Mac: quando o foco muda de Mac, ela troca de uma vez (sem item misturado)
                 HStack(alignment: .top, spacing: 0) {
@@ -1021,6 +1024,7 @@ struct Mostrador: View {
                     }.padding(.top, 8).contentShape(Rectangle()).alvo("offline")
                 }
             }.frame(height: 48, alignment: .top).padding(.top, 16)
+            }
         }
     }
 
@@ -1064,7 +1068,8 @@ struct Mostrador: View {
     func servidoresFull(_ ss: [Servidor]) -> some View {
         LazyVGrid(columns: Array(repeating: GridItem(.fixed(188), spacing: 10), count: 3), alignment: .leading, spacing: 10) {
             ForEach(ss, id: \.nome) { s in
-                TileServidor(s: s, icone: cfg.servidores.first { $0.id == s.id }?.icone ?? "").opacity(luz("servidor:" + (s.id ?? s.nome))).contentShape(Rectangle())
+                TileServidor(s: s, icone: cfg.servidores.first { $0.id == s.id }?.icone ?? "",
+                             grande: cfg.servidores.first { $0.id == s.id }?.cartao == "grande").opacity(luz("servidor:" + (s.id ?? s.nome))).contentShape(Rectangle())
                     .alvo("servidor:" + (s.id ?? s.nome)).onTapGesture { if s.online { abrir("servidor:" + (s.id ?? s.nome)) } }
                     .editavel("editar:srv:" + (s.id ?? ""), abrir)
             }
@@ -1385,7 +1390,38 @@ struct MaisAgentes: View {
 struct TileServidor: View {
     let s: Servidor
     var icone = ""
+    var grande = false  // Ajustes › Servidores › Cartão: barras de CPU, memória e disco em vez da linha de texto
     var body: some View {
+        if grande { cartaoGrande } else { cartaoPequeno }
+    }
+
+    /// Nome em cima e uma barra por métrica (CPU, memória, disco), na cor do anel de cada uma (Ajustes › Aparência).
+    var cartaoGrande: some View {
+        VStack(alignment: .leading, spacing: 7) {
+            HStack(spacing: 8) {
+                IconeDispositivo(valor: icone.isEmpty ? "sf:server.rack" : icone, tamanho: 22).frame(width: 22, height: 22)
+                Text(s.nome).font(.system(size: 12, weight: .semibold)).lineLimit(1)
+                Spacer(minLength: 0)
+                if let a = s.alerta { Circle().fill(Paleta.estado(a.nivel)).frame(width: 7, height: 7).help(a.texto) }
+            }
+            if let md = s.medidas {
+                // sempre CPU, memória, disco; a cor de cada uma é a do anel dela
+                let k = Aneis.chaves(linux: true)
+                ForEach(["cpu", "ram", "disco"], id: \.self) { m in
+                    let v = m == "cpu" ? md.cpu : m == "ram" ? md.ram : md.disco
+                    let nv = s.niveis.map { m == "cpu" ? $0.cpu : m == "ram" ? $0.ram : $0.disco } ?? 0
+                    BarraMetrica(nome: m == "cpu" ? "CPU" : m == "ram" ? t("MEM") : t("DISCO"), valor: v, cor: Paleta.metrica(k.firstIndex(of: m) ?? 0, nivel: nv))
+                }
+            } else {
+                Text(t("fora do ar")).font(.system(size: 10)).foregroundStyle(Paleta.estado(2))
+            }
+        }
+        .padding(.horizontal, 12).padding(.vertical, 10)
+        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.white.opacity(Paleta.contraste ? 0.12 : 0.05)))
+        .opacity(s.online ? 1 : 0.6)
+    }
+
+    var cartaoPequeno: some View {
         HStack(spacing: 10) {
             ZStack {
                 IconeDispositivo(valor: icone.isEmpty ? "sf:server.rack" : icone, tamanho: 30)
@@ -1410,6 +1446,24 @@ struct TileServidor: View {
         .padding(.horizontal, 10).padding(.vertical, 8)
         .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.white.opacity(Paleta.contraste ? 0.12 : 0.05)))
         .opacity(s.online ? 1 : 0.6)
+    }
+}
+
+/// Barra horizontal de uma métrica do servidor: rótulo, trilho com o preenchimento e o %.
+struct BarraMetrica: View {
+    let nome: String, valor: Int, cor: Color
+    var body: some View {
+        HStack(spacing: 6) {
+            Text(nome).font(.system(size: 9, weight: .semibold)).foregroundStyle(Paleta.terciario).frame(width: 34, alignment: .leading)
+            GeometryReader { g in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(Color.white.opacity(0.08))
+                    Capsule().fill(cor).frame(width: max(3, g.size.width * CGFloat(min(100, max(0, valor))) / 100))
+                }
+            }.frame(height: 5)
+            Text("\(valor)%").font(.system(size: 10, weight: .medium, design: .rounded).monospacedDigit())
+                .foregroundStyle(Paleta.secundario).frame(width: 32, alignment: .trailing)
+        }.frame(height: 12)
     }
 }
 
