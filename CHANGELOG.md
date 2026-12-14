@@ -7,6 +7,9 @@
   on the account page.
 - **Antigravity usage** as a new source (`agy-uso`), read from `agy usage --json` every 2 minutes, per model group.
 - **Antigravity logo** bundled (`logos/`), drawn like an app icon, since there is no Antigravity app on the Mac (only `agy`).
+- **Grok usage** as a new source (`grok-uso`): the weekly limit of the SuperGrok/X Premium plan (or the monthly credit
+  limit), asked every 2 minutes to the Grok CLI itself (`grok agent stdio`, ACP method `x.ai/billing`, the same data as its
+  `/usage`), with a bundled Grok logo.
 - **Quick Ask on/off in Appearance** too (same switch as General › Modules).
 - **Servers next to the Macs**: a server marked "Show next to the Macs, with rings" joins the Mac satellites (CPU, RAM, disk).
 

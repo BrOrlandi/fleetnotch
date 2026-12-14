@@ -88,7 +88,8 @@ dial, with CPU, RAM and disk rings (disk takes the GPU and temperature ring). Cl
 - **Pluggable agent status**: [Hermes Agent](docs/agents.md#hermes) (including each profile it serves), [OpenClaw](docs/agents.md#openclaw)
   (gateway `/readyz`), or **any agent with a health URL**. Pick a photo for each one; several agents become an AirDrop-style row.
 - **AI subscription usage** as rings: Claude (Claude Code rate limits, through a [one-line statusline](#claude-ring)), ChatGPT/Codex
-  and **Antigravity** (`agy usage --json`, read every 2 min, per model group), with when each window resets.
+  **Antigravity** (`agy usage --json`, read every 2 min, per model group) and **Grok** (the plan's weekly limit, asked every
+  2 min to the Grok CLI over ACP, the same number as its `/usage`), with when each window resets.
 - **Pace**: behind each usage ring a dim arc shows how much of the window has already passed, and a tick marks where usage
   "should" be right now. An arrow says if you are **below pace** (green ↓), **on pace** (yellow →) or **above pace** (red ↑),
   with the projected usage at the end of the window and, when above, how long a pause brings you back on pace. The account

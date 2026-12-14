@@ -461,3 +461,20 @@ assert c['pct'] == 40 and c['janela'] == '5h' and [j['rotulo'] for j in c['janel
 assert c['card'][0] == 'Gemini 5h 40% · Gemini semana 10%' and c['tempo'] == 20 and c['ritmo'] == 'acima', c
 coleta.run, coleta.AGY_BIN = _run, _bin
 print('ok ritmo e antigravity')
+
+# Grok: resposta do x.ai/billing (via `grok agent stdio`) → janela semanal da assinatura, ou mês de crédito avulso
+_now = time.time()
+_fim = time.strftime('%Y-%m-%dT%H:%M:%S.123456+00:00', time.gmtime(_now + 2 * 86400))
+_ini = time.strftime('%Y-%m-%dT%H:%M:%S+00:00', time.gmtime(_now - 5 * 86400))
+j = coleta._grok_janelas({'creditUsagePercent': 60.0, 'isUnifiedBillingUser': True,
+                          'currentPeriod': {'type': 'USAGE_PERIOD_TYPE_WEEKLY', 'start': _ini, 'end': _fim}})
+assert list(j) == ['seven_day'] and j['seven_day'][0] == 60 and abs(j['seven_day'][1] - (_now + 2 * 86400)) < 2, j
+assert coleta._grok_janelas({'monthlyLimit': {'val': 0}, 'used': {'val': 48}, 'billingPeriodEnd': _fim}) == {}  # sem limite: sem %
+assert coleta._grok_janelas({'monthlyLimit': {'val': 200}, 'used': {'val': 50}, 'billingPeriodEnd': _fim})['month'][0] == 25
+coleta.GROK.update(quando=_now, visto=int(_now), jan=j)
+c = coleta.conta({'nome': 'Grok', 'fonte': 'grok-uso', 'app': []}, _now)
+assert c['pct'] == 60 and c['janela'] == 'semana' and c['tempo'] == 71 and c['ritmo'] == 'abaixo', c
+coleta.GROK.update(jan={'month': (25, _now + 15 * 86400)})
+c = coleta.conta({'nome': 'Grok', 'fonte': 'grok-uso', 'app': []}, _now)
+assert c['janela'] == 'mes' and c['card'][0] == 'mês 25%' and c['ritmo'] == 'abaixo', c
+print('ok grok')

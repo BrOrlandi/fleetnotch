@@ -1148,7 +1148,13 @@ func resumoAgente(_ g: Agente) -> String {
 }
 
 /// "80% das 5 horas" ou "80% da semana": o uso da conta de IA na janela que mais pesa.
-func usoJanela(_ c: Conta) -> String { c.janela == "5h" ? t("{0}% das 5 horas", c.pct) : t("{0}% da semana", c.pct) }
+func usoJanela(_ c: Conta) -> String {
+    switch c.janela {
+    case "5h": return t("{0}% das 5 horas", c.pct)
+    case "mes": return t("{0}% do mês", c.pct)
+    default: return t("{0}% da semana", c.pct)
+    }
+}
 
 /// Legenda mínima: só na primeira vez que a gaveta abre (depois os números aparecem no hover).
 struct Legenda: View {

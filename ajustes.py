@@ -142,6 +142,9 @@ def ia_fontes(_):
     if any(os.access(b, os.X_OK) for b in (os.path.expanduser('~/.local/bin/agy'), '/opt/homebrew/bin/agy', '/usr/local/bin/agy')):
         r.append({'nome': 'Antigravity', 'ferramenta': 'Antigravity', 'fonte': 'agy-uso', 'perfil': '',
                   'app': ['/Applications/Antigravity.app'], 'perguntar': ''})
+    if any(os.access(b, os.X_OK) for b in (os.path.expanduser('~/.grok/bin/grok'), '/opt/homebrew/bin/grok', '/usr/local/bin/grok')):
+        r.append({'nome': 'Grok', 'ferramenta': 'Grok', 'fonte': 'grok-uso', 'perfil': '',
+                  'app': ['/Applications/Grok.app'], 'perguntar': ''})
     return {'contas': r}
 
 

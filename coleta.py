@@ -3,7 +3,7 @@
 (sonda_linux.sh) em paralelo, local ou por SSH, e imprime UMA linha JSON já formatada. O app Swift só desenha o que
 sai daqui. Tudo que é do usuário (máquinas, contas, agentes, limites) vem do config.json; segredo só no Keychain.
 Rodar no terminal pra depurar: python3 coleta.py --uma"""
-import calendar, glob, json, os, plistlib, re, signal, sys, threading, time, urllib.request
+import calendar, glob, json, os, plistlib, re, select, signal, subprocess, sys, threading, time, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
 from comum import (CACHE, N_, _launchctl, _limpa, _novas, _rabo_curto, carregar, data_curta, decimal, dur, pct, run, t)
@@ -356,9 +356,78 @@ def janela_agy(agora):
     return AGY['visto'], AGY['jan']
 
 
+GROK = {'quando': 0, 'rodando': False, 'visto': None, 'jan': {}}  # último `x.ai/billing` do Grok (fora do ciclo, a cada 2 min)
+GROK_BIN = [os.path.expanduser('~/.grok/bin/grok'), '/opt/homebrew/bin/grok', '/usr/local/bin/grok']
+GROK_PERIODO = {'USAGE_PERIOD_TYPE_WEEKLY': 'seven_day', 'USAGE_PERIOD_TYPE_MONTHLY': 'month'}
+
+
+def _iso(s):
+    """"2026-12-16T05:21:57.496331+00:00" → epoch (UTC)."""
+    return calendar.timegm(time.strptime(re.sub(r'(\.\d+)?(Z|[+-]00:?00)$', '', s), '%Y-%m-%dT%H:%M:%S'))
+
+
+def _grok_janelas(cfg):
+    """Resposta do x.ai/billing → {janela: (% usado, reset)}. Assinatura (SuperGrok/X Premium): creditUsagePercent no
+    período corrente (semanal). Crédito avulso: used/monthlyLimit no mês; limite 0 = sem limite, não vira %."""
+    per = cfg.get('currentPeriod') or {}
+    if cfg.get('creditUsagePercent') is not None and per.get('end'):
+        return {GROK_PERIODO.get(per.get('type'), 'seven_day'): (float(cfg['creditUsagePercent']), _iso(per['end']))}
+    lim = (cfg.get('monthlyLimit') or {}).get('val') or 0
+    if lim > 0 and cfg.get('billingPeriodEnd'):
+        return {'month': (100 * ((cfg.get('used') or {}).get('val') or 0) / lim, _iso(cfg['billingPeriodEnd']))}
+    return {}
+
+
+def _grok_ler():
+    """O próprio CLI do Grok, em modo agente (ACP por stdio), responde o método x.ai/billing: o mesmo dado do /usage
+    dele, sem abrir sessão nem servidor MCP (~0,4 s). Quem renova o token é o CLI; aqui só lemos a resposta."""
+    exe = next((b for b in GROK_BIN if os.access(b, os.X_OK)), None)
+    p = None
+    try:
+        if not exe:
+            return
+        p = subprocess.Popen([exe, 'agent', '--no-leader', 'stdio'], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                             stderr=subprocess.DEVNULL, cwd=os.path.expanduser('~'))
+        for i, (m, par) in enumerate((('initialize', {'protocolVersion': 1, 'clientCapabilities': {}}), ('_x.ai/billing', {})), 1):
+            p.stdin.write((json.dumps({'jsonrpc': '2.0', 'id': i, 'method': m, 'params': par}) + '\n').encode())
+        p.stdin.flush()
+        fim = time.time() + 20
+        while time.time() < fim:
+            if not select.select([p.stdout], [], [], 0.5)[0]:
+                continue
+            linha = p.stdout.readline()
+            if not linha:
+                return
+            try:
+                o = json.loads(linha)
+            except ValueError:
+                continue
+            if o.get('id') == 2:
+                cfg = (o.get('result') or {}).get('config')
+                if isinstance(cfg, dict):
+                    GROK.update(visto=int(time.time()), jan=_grok_janelas(cfg))
+                return
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
+    finally:
+        if p:
+            p.kill()
+            p.wait()
+        GROK['rodando'] = False
+
+
+def janela_grok(agora):
+    """Cota do Grok Build (o % do limite semanal da assinatura, ou do limite mensal de crédito), numa thread, no
+    máximo a cada 2 min."""
+    if not GROK['rodando'] and agora - GROK['quando'] > 120:
+        GROK.update(quando=agora, rodando=True)
+        threading.Thread(target=_grok_ler, daemon=True).start()
+    return GROK['visto'], GROK['jan']
+
+
 RITMO_TXT = {'abaixo': N_('abaixo'), 'media': N_('na média'), 'acima': N_('acima')}
-JANELA_S = {'five_hour': 5 * 3600, 'seven_day': 7 * 86400}
-MIN_RITMO = {'five_hour': 15 * 60, 'seven_day': 3600}  # antes disso a projeção é ruído
+JANELA_S = {'five_hour': 5 * 3600, 'seven_day': 7 * 86400, 'month': 30 * 86400}
+MIN_RITMO = {'five_hour': 15 * 60, 'seven_day': 3600, 'month': 86400}  # antes disso a projeção é ruído
 
 
 def ritmo(j, p, reset, agora):
@@ -398,7 +467,7 @@ def conta(c, agora=None):
     fonte = c.get('fonte') or (c.get('uso') or {}).get('fonte')
     marca = {'id': c.get('id'), 'rotulo': c['nome'], 'ferramenta': c.get('ferramenta', c['nome']),
              'app': next((a for a in c.get('app', []) if os.path.exists(a)), None)}  # logo: lido do app em runtime pela UI
-    if fonte != 'agy-uso' and login(c, agora) is False:  # sem login (ou login vencido): a UI mostra "sem login" e o clique abre o Orca pra entrar
+    if fonte not in ('agy-uso', 'grok-uso') and login(c, agora) is False:  # sem login (ou login vencido): a UI mostra "sem login" e o clique abre o Orca pra entrar
         return dict(marca, pct=0, nivel=-1, card=[t('sem login')], semLogin=True)
     if fonte == 'claude-perfil':
         visto, jan = janela_claude(c.get('perfil') or (c.get('uso') or {}).get('perfil'))
@@ -408,6 +477,10 @@ def conta(c, agora=None):
         visto, jan = janela_agy(agora)
         if visto is None:
             return dict(marca, pct=0, nivel=-1, card=[t('lendo o agy usage…') if AGY['rodando'] else t('sem dado recente')])
+    elif fonte == 'grok-uso':
+        visto, jan = janela_grok(agora)
+        if visto is None:
+            return dict(marca, pct=0, nivel=-1, card=[t('lendo o uso do Grok…') if GROK['rodando'] else t('sem dado recente')])
     else:  # ferramenta sem fonte local de uso: não inventa %
         return dict(marca, pct=0, nivel=-1, card=[t('sem dado de uso')], semFonte=True)
     jan = {k: v for k, v in jan.items() if v[1] > agora}  # janela que já resetou não vale mais
@@ -416,8 +489,8 @@ def conta(c, agora=None):
         return dict(marca, pct=0, nivel=-1, card=[t('sem dado recente') if visto is None else t('janelas zeradas')] + falta)
     k, (p, reset) = max(jan.items(), key=lambda kv: kv[1][0])
     nv = 2 if p >= LIM['ia'][1] else 1 if p >= LIM['ia'][0] else 0
-    nome = {'five_hour': '5h', 'seven_day': 'semana'}  # janela: código que o app compara ("5h"); na tela vai rotulo
-    rotulo = {'five_hour': '5h', 'seven_day': t('semana')}
+    nome = {'five_hour': '5h', 'seven_day': 'semana', 'month': 'mes'}  # janela: código que o app compara ("5h"); na tela vai rotulo
+    rotulo = {'five_hour': '5h', 'seven_day': t('semana'), 'month': t('mês')}
 
     def rot(j):  # "five_hour" → "5h"; no Antigravity a janela vem com o grupo: "Gemini|five_hour" → "Gemini 5h"
         g, _, b = j.rpartition('|')

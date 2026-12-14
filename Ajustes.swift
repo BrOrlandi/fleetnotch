@@ -679,6 +679,7 @@ struct AbaIA: View {
                         Text(verbatim: "Claude Code").tag("claude-perfil")
                         Text(t("Codex (sessões)")).tag("codex-sessoes")
                         Text(verbatim: "Antigravity (agy usage)").tag("agy-uso")
+                        Text(verbatim: "Grok Build (/usage)").tag("grok-uso")
                         Text(t("Sem fonte (só o logo)")).tag("")
                     }
                     if c.fonte == "claude-perfil" {

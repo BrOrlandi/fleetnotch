@@ -93,6 +93,8 @@ do mostrador central, com anéis de CPU, RAM e disco (o disco ocupa o anel da GP
   com a projeção pro fim da janela e, acima, quanto tempo de pausa te devolve ao ritmo. A página da conta mostra uma barra de ritmo
   por janela (5 h, semana; no Antigravity, por grupo de modelos).
 - **Antigravity**: a cota vem do próprio `agy usage --json` (lido a cada 2 min), por grupo de modelos.
+- **Grok**: o limite semanal do plano (SuperGrok/X Premium; ou o limite mensal de crédito), perguntado a cada 2 min ao próprio
+  CLI do Grok (`grok agent stdio`, método ACP `x.ai/billing`, o mesmo número do `/usage` dele). Quem renova o login é o CLI.
 - **Pergunta rápida**: <kbd>⌃⌥Espaço</kbd>, digita, <kbd>Enter</kbd>. Quem responde é o **Claude Code ou o Codex que você já usa logado**
   (sem chave de API), numa pasta temporária vazia, **com toda ferramenta desligada**. Ou traga sua chave de API.
 
