@@ -701,6 +701,7 @@ final class EstadoIlha: ObservableObject {
     @Published var hover: String?    // alvo sob o mouse ("mac:<nome>", "hermes", "conta:<rótulo>", "ap:<id>", "offline")
     @Published var tamanho: CGSize = .zero  // tamanho medido da página atual: é pra ele que a gaveta faz morph
     @Published var dica = false             // a legenda do notch aparecendo sozinha na 1ª vez, com a explicação
+    var fechar: () -> Void = {}             // fecha a gaveta pelo caminho da Ilha (monitores de clique e Esc saem junto)
     // geometria dos alvos e último ponto do mouse (não publicados: não redesenham nada). O hover é recalculado quando
     // QUALQUER um muda: se a faixa de conectados troca de Mac embaixo de um mouse parado, o alvo é o novo, não o velho.
     var alvos: [String: CGRect] = [:] { didSet { recalcular() } }
@@ -808,6 +809,12 @@ struct IlhaView: View {
             } else {
                 Mostrador(e: m.estado, ilha: e, cfg: cfg.c, pergunta: m.pergunta, copiados: m.copiados, legenda: !legendaVista, abrir: abrir)
                     .padding(.horizontal, 20).padding(.top, 14 * Paleta.respiro).padding(.bottom, 14 * Paleta.respiro)
+                    .overlay(alignment: .topLeading) {  // os Ajustes à mão, no canto da gaveta (fora o menu da barra e o botão direito no notch)
+                        Button { e.fechar(); abrirAjustesGlobal() } label: {
+                            Image(systemName: "gearshape").font(.system(size: 12, weight: .medium)).foregroundStyle(Paleta.terciario)
+                                .frame(width: 24, height: 24).contentShape(Rectangle())
+                        }.buttonStyle(.plain).help(t("Ajustes…")).padding(.leading, 10).padding(.top, 6)
+                    }
                     .pagina("frota").transition(volta)  // a frota sai e volta pela esquerda
             }
         }
@@ -838,7 +845,7 @@ struct Mostrador: View {
     var body: some View {
         let on = e.maquinas.filter { $0.medidas != nil }, off = e.maquinas.filter { $0.medidas == nil }
         let foco = on.first { "mac:" + ($0.nome ?? "") == ilha.hover } ?? on.first  // conectados do Mac sob o mouse; senão a central
-        let aps = aparelhos(foco, nomes: cfg.aparelhos)
+        let aps = aparelhos(foco, nomes: cfg.aparelhos).filter { !cfg.visual.faixaOculta.contains(grupoFaixa($0)) }
         let r = Paleta.respiro
         VStack(spacing: 0) {
             ForEach(Array(linhas().enumerated()), id: \.element) { i, linha in
@@ -1751,6 +1758,18 @@ struct Aparelho: Identifiable {
     let id: String; let tipo: String; var nome: String; var rotulo: String; var detalhe: String; let bateria: Int?
     var icone = ""  // da config (renomeado/ícone trocado); vazio = o símbolo do tipo
     var net: Net? = nil, local = false, tailscale = ""  // só o item "rede"
+}
+
+/// Grupos da faixa de conectados que dá pra esconder (Ajustes › Aparência), na ordem em que aparecem lá.
+let gruposFaixa: [(String, String)] = [("monitor", t("Monitores")), ("rede", t("Rede")), ("bluetooth", "Bluetooth"),
+                                       ("usb", "USB"), ("disco", t("Discos")), ("som", t("Som"))]
+func grupoFaixa(_ a: Aparelho) -> String {
+    switch a.tipo {
+    case "monitor", "disco", "som": return a.tipo
+    case "wifi", "cabo": return "rede"
+    case "usb", "hub", "tb": return "usb"
+    default: return "bluetooth"
+    }
 }
 
 func simbolo(_ a: Aparelho) -> String {
@@ -3210,6 +3229,7 @@ final class Ilha {
         notch = Ilha.medida(tela)
         nv = NotchView(tamanho: notch)
         nv.clique = { [weak self] in self.map { $0.mudar(!$0.estado.aberta) } }
+        estado.fechar = { [weak self] in self?.mudar(false) }
         nv.passou = { [weak self] dentro in self?.legenda(dentro) }
         jLegenda.ignoresMouseEvents = true  // o conteúdo só existe enquanto ela aparece (escondida, redesenhava a cada dado novo)
         jLegenda.alphaValue = 0

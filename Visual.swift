@@ -995,6 +995,16 @@ struct OpcoesVisuais: View {
                 Text(t("Todos os sinais")).tag("completo"); Text(t("Só o que pede atenção")).tag("alertas"); Text(t("Só o notch, sem sinais")).tag("vazio")
             }
             if let p = pergunta { Toggle(t("Mostrar a Pergunta rápida na gaveta"), isOn: p) }
+            LabeledContent(t("Faixa de conectados")) {
+                HStack(spacing: 10) {
+                    ForEach(gruposFaixa, id: \.0) { g in
+                        Toggle(g.1, isOn: Binding(get: { !v.faixaOculta.contains(g.0) }, set: { on in
+                            v.faixaOculta.removeAll { $0 == g.0 }
+                            if !on { v.faixaOculta.append(g.0) }
+                        })).toggleStyle(.checkbox)
+                    }
+                }
+            }
             Toggle(t("Abrir a gaveta ao passar o mouse no notch"), isOn: $v.abrirNoHover)
             Toggle(t("Som e toque ao abrir e fechar"), isOn: $v.somAbrir)
             Toggle(t("Tocar um som quando algo ficar crítico"), isOn: $v.somAlerta)
