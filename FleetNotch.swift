@@ -3091,8 +3091,16 @@ final class NotchView: NSView {
         trackingAreas.forEach(removeTrackingArea)
         addTrackingArea(NSTrackingArea(rect: .zero, options: [.mouseEnteredAndExited, .activeAlways, .inVisibleRect], owner: self))
     }
-    override func mouseEntered(with event: NSEvent) { realce(true); passou(true) }
-    override func mouseExited(with event: NSEvent) { realce(false); passou(false) }
+    override func mouseEntered(with event: NSEvent) { mouse(dentro: true) }
+    override func mouseExited(with event: NSEvent) { mouse(dentro: false) }
+    /// Duas fontes avisam o mouse entrando e saindo: a área de rastreamento e o monitor global da Ilha (app em tela cheia,
+    /// como o Brave, engole o mouseEntered no topo da tela). Aqui as duas viram uma só, sem aviso repetido.
+    private(set) var dentro = false
+    func mouse(dentro d: Bool) {
+        guard d != dentro else { return }
+        dentro = d
+        realce(d); passou(d)
+    }
     private func realce(_ v: Bool) {
         CATransaction.begin()
         CATransaction.setAnimationDuration(Paleta.reduzir ? 0 : 0.15)
@@ -3295,6 +3303,7 @@ final class Ilha {
     private var assinatura: AnyCancellable?
     private var observadores: [Any] = []
     private var monitores: [Any] = []
+    private var vigia: Any?  // monitor global de mouseMoved: hover no notch mesmo quando a área de rastreamento não dispara
 
     /// Notch físico do MacBook quando existe; senão um notch virtual da altura EXATA da barra de menus desta tela
     /// (num monitor externo a barra pode ter 30 pt; um notch fixo de 32 vazava 2 px por cima das janelas).
@@ -3333,6 +3342,13 @@ final class Ilha {
         assinatura = modelo.$estado.combineLatest(cfg.$c).receive(on: DispatchQueue.main).sink { [weak nv] e, c in nv?.atualizar(e, cfg: c) }
         posicionar()
         jNotch.orderFrontRegardless()
+        // app em tela cheia (o Brave, por exemplo) fica com os eventos do topo da tela e o mouseEntered do notch não chega;
+        // o monitor global vê o movimento mesmo assim (mouse não pede permissão de Acessibilidade, só teclado pediria)
+        vigia = NSEvent.addGlobalMonitorForEvents(matching: [.mouseMoved]) { [weak self, weak nv] _ in
+            guard let s = self, let nv = nv, s.jNotch.isVisible else { return }
+            let r = s.jNotch.frame.insetBy(dx: 0, dy: -2)  // o cursor encostado no topo fica na última linha da tela
+            nv.mouse(dentro: r.contains(NSEvent.mouseLocation))
+        }
         // presença: ao voltar de oclusão/desbloqueio/despertar/troca de Space, reafirma o notch na frente (sem recriar)
         let nc = NotificationCenter.default, ws = NSWorkspace.shared.notificationCenter
         observadores = [nc.addObserver(forName: NSWindow.didChangeOcclusionStateNotification, object: jNotch, queue: .main) { [weak self] _ in self?.reafirmar() },
@@ -3359,6 +3375,7 @@ final class Ilha {
     }
 
     func encerrar() {
+        if let v = vigia { NSEvent.removeMonitor(v); vigia = nil }
         monitores.forEach(NSEvent.removeMonitor)
         observadores.forEach { NotificationCenter.default.removeObserver($0); NSWorkspace.shared.notificationCenter.removeObserver($0) }
         monitores = []
