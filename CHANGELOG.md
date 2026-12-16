@@ -19,6 +19,8 @@
   the colors of the rings. The small one-line card stays the default.
 - **Connected strip row hides itself** when the strip is off (or every group is hidden) and no Mac is offline, so the
   drawer gets shorter instead of keeping an empty black row.
+- **Hover opens the drawer reliably over full-screen apps**: the notch window now sits one level above the transparent
+  strip that full-screen apps (Brave, for example) put over the menu bar, which sometimes swallowed the hover.
 - **Smoother Appearance settings**: ring thumbnails are rasterized, the live preview fills once instead of looping, and a
   ring without glow no longer pays for a shadow.
 - **Quick Ask on/off in Appearance** too (same switch as General › Modules).

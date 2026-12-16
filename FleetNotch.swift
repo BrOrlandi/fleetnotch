@@ -3320,7 +3320,11 @@ final class Ilha {
         jNotch.contentView = nv
         // notch UM NÍVEL ACIMA da gaveta: no mesmo nível, um clique dentro da gaveta a trazia pra frente e o filete de
         // luz do pescoço dela passava por cima do notch (uma linha cinza atravessando o notch; sessão de 10 min, 20,2 s)
-        jNotch.level = NSWindow.Level(rawValue: NSWindow.Level.statusBar.rawValue + 1)
+        // e o notch DOIS níveis acima da barra (gaveta um): app em tela cheia (o Brave, por exemplo) põe uma janela
+        // transparente da largura da tela em statusBar + 1 por cima da barra de menus; no mesmo nível do notch, quando
+        // ela vinha pra frente engolia o mouseEntered e o hover às vezes não abria a gaveta
+        jNotch.level = NSWindow.Level(rawValue: NSWindow.Level.statusBar.rawValue + 2)
+        jGaveta.level = NSWindow.Level(rawValue: NSWindow.Level.statusBar.rawValue + 1)
         let host = Host(rootView: ComIdioma { [modelo, estado, cfg, notch, area] in IlhaView(m: modelo, e: estado, cfg: cfg, notch: notch, janela: area) })
         host.clique = { [weak self] p in self?.clique(p) ?? true }
         host.movimento = { [weak self] p in self?.passou(p) }
