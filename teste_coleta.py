@@ -433,3 +433,22 @@ assert modelos.nome('gpt-6.1-terra') == 'GPT-6.1 Terra' and modelos.nome('claude
 assert modelos.preco('claude-opus-5-5', modelos.PRECOS)['entrada'] == 4 and modelos.preco('claude-opus-5', modelos.PRECOS)['entrada'] == 5
 assert modelos.demo()['janelas']['7d']['custo'] > 0
 print('ok modelos')
+
+# ritmo de consumo: tempo da janela que passou, projeção e marca (limiares do statusline do Claude Code)
+agora = 1_800_000_000
+assert coleta.ritmo('five_hour', 30, agora + 3 * 3600, agora) == {'tempo': 40, 'projecao': 75, 'ritmo': 'abaixo'}
+assert coleta.ritmo('seven_day', 50, agora + 3.5 * 86400, agora)['ritmo'] == 'media'
+r = coleta.ritmo('five_hour', 80, agora + 3 * 3600, agora)
+assert r['ritmo'] == 'acima' and r['projecao'] == 200 and r['pausa'] == '2h 0min' and r['pausaCurta'] == '2h', r  # 80% de 5 h = 4 h; passaram 2 h
+assert coleta.pausa_curta(59) == '1m' and coleta.pausa_curta(3601) == '2h' and coleta.pausa_curta(90000) == '1d1h' and coleta.pausa_curta(86400) == '1d'
+assert coleta.ritmo('five_hour', 5, agora + 4.9 * 3600, agora) == {'tempo': 2}  # começo da janela: sem marca
+assert coleta.ritmo('90min', 10, agora + 3600, agora)['tempo'] == 33 and coleta.ritmo('x', 1, agora, agora) == {}
+print('ok ritmo')
+_jc, _lg = coleta.janela_claude, coleta.login
+coleta.janela_claude = lambda perfil: (agora - 60, {'five_hour': (80, agora + 3 * 3600), 'seven_day': (20, agora + 3.5 * 86400)})
+coleta.login = lambda c, a: True
+c = coleta.conta({'nome': 'Claude', 'fonte': 'claude-perfil', 'app': []}, agora)
+assert c['ritmo'] == 'acima' and c['pausaCurta'] == '2h' and [j['janela'] for j in c['janelas']] == ['5h', 'semana'], c
+assert c['janelas'][1]['ritmo'] == 'abaixo' and c['card'][-1].startswith('ritmo'), c
+coleta.janela_claude, coleta.login = _jc, _lg
+print('ok ritmo na conta')

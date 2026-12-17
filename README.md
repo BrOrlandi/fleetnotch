@@ -87,6 +87,10 @@ and your **Docker containers** (restarting or unhealthy ones turn amber). Add a 
   (gateway `/readyz`), or **any agent with a health URL**. Pick a photo for each one; several agents become an AirDrop-style row.
 - **AI subscription usage** as rings: Claude (Claude Code rate limits, through a [one-line statusline](#claude-ring)) and ChatGPT/Codex,
   with when each window resets.
+- **Pace**: behind each usage ring a dim arc shows how much of the window has already passed, and a tick marks where usage
+  "should" be right now. A chevron says if you are **below pace** (green ⌄), **on pace** (small yellow dot) or **above pace**
+  (red ⌃), doubled when the projection is far off (≥ 120% or ≤ 60%). Above pace, the ring also shows under the % how long a
+  pause brings you back on pace (⏸ 2h), like the Claude Code statusline. The account page shows one pace bar per window (5 h, week).
 - **Quick ask**: <kbd>⌃⌥Space</kbd>, type, <kbd>Return</kbd>. Answered by the **Claude Code or Codex CLI you are already signed in to**
   (no API key), in an empty temp folder, **with every tool disabled**. Or bring your own API key.
 

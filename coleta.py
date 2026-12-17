@@ -3,7 +3,7 @@
 (sonda_linux.sh) em paralelo, local ou por SSH, e imprime UMA linha JSON já formatada. O app Swift só desenha o que
 sai daqui. Tudo que é do usuário (máquinas, contas, agentes, limites) vem do config.json; segredo só no Keychain.
 Rodar no terminal pra depurar: python3 coleta.py --uma"""
-import calendar, glob, json, os, plistlib, re, signal, sys, threading, time, urllib.request
+import calendar, glob, json, math, os, plistlib, re, signal, sys, threading, time, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
 from comum import (CACHE, N_, _launchctl, _limpa, _novas, _rabo_curto, carregar, data_curta, decimal, dur, pct, run, t)
@@ -312,6 +312,41 @@ def janela_codex():
     return None, {}
 
 
+RITMO_TXT = {'abaixo': N_('abaixo'), 'media': N_('na média'), 'acima': N_('acima')}
+JANELA_S = {'five_hour': 5 * 3600, 'seven_day': 7 * 86400}
+MIN_RITMO = {'five_hour': 15 * 60, 'seven_day': 3600}  # antes disso a projeção é ruído
+
+
+def ritmo(j, p, reset, agora):
+    """Ritmo de consumo de uma janela, como no statusline do Claude Code: tempo = % da janela que já passou (a "barra de
+    fundo"); projeção = onde o uso chega no fim da janela se seguir nesse passo. Até 97,5% = abaixo, até 102,5% = na
+    média, acima disso = acima. Acima, pausa = quanto tempo parado até o relógio alcançar o que já foi gasto."""
+    base = j
+    dur_s = JANELA_S.get(base) or (int(base[:-3]) * 60 if base.endswith('min') and base[:-3].isdigit() else 0)
+    if not dur_s:
+        return {}
+    passou = max(0, min(dur_s, dur_s - (reset - agora)))
+    r = {'tempo': round(100 * passou / dur_s)}
+    if passou > MIN_RITMO.get(base, dur_s / 20):
+        proj = p * dur_s / passou
+        r.update(projecao=round(proj), ritmo='abaixo' if proj < 97.5 else 'media' if proj <= 102.5 else 'acima')
+        if r['ritmo'] == 'acima':
+            r['pausa'] = dur(int(p / 100 * dur_s - passou))
+            r['pausaCurta'] = pausa_curta(p / 100 * dur_s - passou)
+    return r
+
+
+def pausa_curta(s):
+    """Pausa grossa para caber embaixo do anel, como no statusline do Claude Code: minutos abaixo de 1 h, depois horas
+    arredondadas para cima (uma pausa menor que a mostrada não bastaria), depois dias."""
+    if s < 3600:
+        return f"{max(1, math.ceil(s / 60))}m"
+    h = math.ceil(s / 3600)
+    if h < 24:
+        return f"{h}h"
+    return f"{h // 24}d{h % 24}h" if h % 24 else f"{h // 24}d"
+
+
 LOGIN = {}  # (provedor, perfil) → (quando testou, logado): o teste de login roda no máximo a cada 5 min por conta
 
 
@@ -353,8 +388,18 @@ def conta(c, agora=None):
     if visto:
         L.append(t('visto há {0}', dur(int(agora - visto))))
     quando = time.localtime(reset)
+    rt = ritmo(k, p, reset, agora)
+    if rt.get('ritmo'):
+        L.append(t('ritmo {0} · projeção {1}%', t(RITMO_TXT[rt['ritmo']]), rt['projecao'])
+                 + (' · ' + t('pausa {0}', rt['pausa']) if rt.get('pausa') else ''))
+
+    def hora(ts):
+        q = time.localtime(ts)
+        return f"{DIAS[q.tm_wday]} {time.strftime('%H:%M', q)}"
+    janelas = [dict({'janela': nome.get(j, j), 'rotulo': rotulo.get(j, j), 'pct': round(v[0]), 'reset': hora(v[1])}, **ritmo(j, v[0], v[1], agora))
+               for j, v in sorted(jan.items(), key=lambda kv: kv[0].endswith('seven_day'))]
     return dict(marca, pct=round(p), nivel=nv, card=L, janela=nome.get(k, k),
-                reset=f"{DIAS[quando.tm_wday]} {time.strftime('%H:%M', quando)}", limite=p >= 100)
+                reset=f"{DIAS[quando.tm_wday]} {time.strftime('%H:%M', quando)}", limite=p >= 100, janelas=janelas, **rt)
 
 
 SCFG = CFG.get('sincronizacao') or {}

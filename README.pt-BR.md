@@ -86,6 +86,11 @@ que você escolher** e os **containers Docker** (reiniciando ou doente fica âmb
   (o `/readyz` do gateway) ou **qualquer agente com uma URL de health**. Escolha uma foto pra cada um; vários viram uma fileira como a do AirDrop.
 - **Uso das assinaturas de IA** em anéis: Claude (limites do Claude Code, por um [statusline de uma linha](#anel-do-claude)) e
   ChatGPT/Codex, com quando cada janela volta.
+- **Ritmo de consumo**: atrás de cada anel de uso, um arco apagado mostra quanto da janela já passou e um tique marca onde o uso
+  "deveria" estar agora. Um chevron diz se você está **abaixo do ritmo** (verde ⌄), **no ritmo** (ponto amarelo pequeno) ou
+  **acima** (vermelho ⌃), duplo quando a projeção passa longe (≥ 120% ou ≤ 60%). Acima do ritmo, embaixo do % aparece quanto
+  tempo de pausa te devolve ao ritmo (⏸ 2h), como no statusline do Claude Code. A página da conta mostra uma barra de ritmo por
+  janela (5 h, semana).
 - **Pergunta rápida**: <kbd>⌃⌥Espaço</kbd>, digita, <kbd>Enter</kbd>. Quem responde é o **Claude Code ou o Codex que você já usa logado**
   (sem chave de API), numa pasta temporária vazia, **com toda ferramenta desligada**. Ou traga sua chave de API.
 

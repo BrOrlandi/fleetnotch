@@ -194,6 +194,14 @@ struct Maquina: Decodable {
 struct Conta: Decodable {
     let id: String?; let rotulo: String; let pct: Int; let nivel: Int; let card: [String]; let janela: String?; let reset: String?; let limite: Bool?
     let ferramenta: String?; let app: String?; let semFonte: Bool?; let semLogin: Bool?
+    // ritmo (coleta.ritmo): tempo = % da janela que já passou; ritmo = abaixo | media | acima; pausa = parado até voltar ao ritmo
+    var tempo: Int? = nil; var ritmo: String? = nil; var projecao: Int? = nil; var pausa: String? = nil; var pausaCurta: String? = nil
+    var janelas: [JanelaConta]? = nil
+}
+/// Uma janela de cota da conta (5 h, semana), com o ritmo dela.
+struct JanelaConta: Decodable, Equatable {
+    let janela: String; let rotulo: String; let pct: Int; let reset: String?
+    var tempo: Int? = nil; var ritmo: String? = nil; var projecao: Int? = nil; var pausa: String? = nil; var pausaCurta: String? = nil
 }
 struct Estado: Decodable {
     let barra: String; let pico: String?; let atualizado: String?; let painel: String?
@@ -473,6 +481,91 @@ struct Logo: View {
                     .font(.system(size: tamanho * 0.5, weight: .semibold, design: .rounded)).foregroundColor(.white.opacity(0.75))
             }.frame(width: tamanho * 0.86, height: tamanho * 0.86)
         }
+    }
+}
+
+/// Cor e símbolo do ritmo de consumo: chevron para baixo (verde) abaixo, ponto (amarelo) no ritmo, chevron para cima
+/// (vermelho) acima. Chevron duplo quando a projeção passa longe: ≥ 120% (vai estourar) ou ≤ 60% (sobra muito).
+enum Ritmo {
+    static func cor(_ r: String?) -> Color {
+        switch r { case "acima": return Paleta.vermelho; case "media": return Color(hex: "#FFD60A"); default: return Color(hex: "#30D158") }
+    }
+    static func seta(_ r: String?, projecao: Int? = nil) -> String {
+        let p = projecao ?? 100
+        switch r {
+        case "acima": return p >= 120 ? "chevron.up.2" : "chevron.up"
+        case "media": return "circle.fill"
+        default: return p <= 60 ? "chevron.down.2" : "chevron.down"
+        }
+    }
+    static func nome(_ r: String?) -> String { r == "acima" ? t("acima do ritmo") : r == "media" ? t("no ritmo") : t("abaixo do ritmo") }
+    /// "↑ acima do ritmo · projeção 140% · pausa 2h 10min", ou nil sem ritmo (começo da janela ou sem dado).
+    static func texto(ritmo: String?, projecao: Int?, pausa: String?) -> String? {
+        guard let r = ritmo else { return nil }
+        return [nome(r), projecao.map { t("projeção {0}%", $0) }, pausa.map { t("pausa {0}", $0) }].compactMap { $0 }.joined(separator: " · ")
+    }
+}
+
+/// Chevron colorido do ritmo, ao lado do %. No ritmo vira um ponto pequeno: o normal fica quieto, só o desvio chama atenção.
+struct SetaRitmo: View {
+    let ritmo: String?, tamanho: CGFloat
+    var projecao: Int? = nil
+    var body: some View {
+        if let r = ritmo {
+            Image(systemName: Ritmo.seta(r, projecao: projecao)).font(.system(size: r == "media" ? tamanho * 0.5 : tamanho, weight: .bold))
+                .foregroundStyle(Ritmo.cor(r)).frame(width: tamanho, height: tamanho).help(Ritmo.nome(r))
+        }
+    }
+}
+
+/// Embaixo do %, quando o uso passou do ritmo: quanto tempo parado até voltar ao ritmo ideal (como o "pause" do statusline).
+struct PausaRitmo: View {
+    let pausa: String
+    var body: some View {
+        HStack(spacing: 1.5) {
+            Image(systemName: "pause.fill").font(.system(size: 6.5, weight: .bold))
+            Text(pausa).font(.system(size: 9, weight: .semibold, design: .rounded).monospacedDigit())
+        }.foregroundStyle(Ritmo.cor("acima")).lineLimit(1).help(t("parado {0} volta ao ritmo", pausa))
+    }
+}
+
+/// Anel de uso de uma conta de IA com a "barra de fundo" do ritmo (como o statusline do Claude Code): o trecho entre o uso e
+/// o tanto da janela que já passou fica apagado (tempo que passou sem gastar) e um tique marca onde o uso "deveria" estar
+/// agora. Uso passando do tique = acima do ritmo.
+struct AnelConta: View {
+    var visual = Paleta.v
+    let c: Conta, diametro: CGFloat, linha: CGFloat
+    var body: some View {
+        let sem = c.nivel < 0, pct = max(0, min(c.pct, 100)), tp = max(0, min(c.tempo ?? -1, 100))
+        ZStack {
+            Anel(valor: sem ? 0 : c.pct, cor: Paleta.corConta(c), diametro: diametro, linha: linha)
+            if !sem, c.tempo != nil {
+                if tp > pct {
+                    Circle().inset(by: linha / 2).trim(from: CGFloat(pct) / 100, to: CGFloat(tp) / 100)
+                        .stroke(Color.white.opacity(Paleta.contraste ? 0.4 : 0.24), style: StrokeStyle(lineWidth: linha, lineCap: .butt))
+                        .rotationEffect(.degrees(-90))
+                }
+                if tp > 0 && tp < 100 {
+                    Capsule().fill(Ritmo.cor(c.ritmo)).frame(width: max(1.5, linha * 0.5), height: linha + 3)
+                        .offset(y: -(diametro / 2 - linha / 2)).rotationEffect(.degrees(Double(tp) * 3.6))
+                }
+            }
+        }.frame(width: diametro, height: diametro)
+        .help(Ritmo.texto(ritmo: c.ritmo, projecao: c.projecao, pausa: c.pausa).map { t("{0}% usado · {1}% da janela passou · {2}", c.pct, c.tempo ?? 0, $0) } ?? "")
+    }
+}
+
+/// Barra horizontal de uma janela com o mesmo fundo de ritmo do AnelConta.
+struct BarraRitmo: View {
+    let pct: Int, tempo: Int?, ritmo: String?, largura: CGFloat, cor: Color
+    var body: some View {
+        let f = { (v: Int) in largura * CGFloat(max(0, min(v, 100))) / 100 }
+        ZStack(alignment: .leading) {
+            Capsule().fill(Color.white.opacity(Paleta.contraste ? 0.22 : 0.1))
+            if let tp = tempo, tp > pct { Capsule().fill(Color.white.opacity(Paleta.contraste ? 0.4 : 0.22)).frame(width: f(tp)) }
+            Capsule().fill(cor).frame(width: max(f(pct), pct > 0 ? 6 : 0))
+            if let tp = tempo, tp > 0, tp < 100 { Capsule().fill(Ritmo.cor(ritmo)).frame(width: 2, height: 12).offset(x: f(tp) - 1) }
+        }.frame(width: largura, height: 6)
     }
 }
 
@@ -849,7 +942,7 @@ struct Mostrador: View {
                 }.frame(width: 300, alignment: .leading)
             }
             Spacer(minLength: 24)
-            HStack(spacing: 12) {
+            HStack(alignment: .top, spacing: 12) {
                 ForEach(contas, id: \.rotulo) { c in
                     GaugeConta(c: c).opacity(luz("conta:" + c.rotulo)).contentShape(Rectangle()).alvo("conta:" + c.rotulo)
                         .onTapGesture { if c.semLogin == true { abrirOrca() } else { abrir("conta:" + (c.id ?? c.rotulo)) } }
@@ -961,7 +1054,8 @@ struct Mostrador: View {
                 let base: String = "\(c.rotulo)  ·  \(c.ferramenta ?? "")  ·  "
                 if c.nivel < 0 { return (base + c.card.joined(separator: "  ·  "), Paleta.secundario) }
                 let volta: String = t("volta {0}", c.reset ?? "—")
-                let txt: String = base + usoJanela(c) + "  ·  " + volta + "  ·  " + t("clique pra ver por modelo")
+                let rit: String = Ritmo.texto(ritmo: c.ritmo, projecao: c.projecao, pausa: c.pausa).map { "  ·  " + $0 } ?? ""
+                let txt: String = base + usoJanela(c) + rit + "  ·  " + volta + "  ·  " + t("clique pra ver por modelo")
                 return (txt, c.nivel >= 1 ? Paleta.estado(c.nivel) : Paleta.secundario)
             }
             if h.hasPrefix("ap:"), let a = aps.first(where: { "ap:" + $0.id == h }) { return (a.detalhe, Paleta.secundario) }
@@ -1107,13 +1201,17 @@ struct GaugeConta: View {
         let sem = c.nivel < 0, semLogin = c.semLogin == true
         VStack(spacing: 4) {
             ZStack {
-                Anel(valor: sem ? 0 : c.pct, cor: Paleta.corConta(c), diametro: 40, linha: 3)
+                AnelConta(c: c, diametro: 40, linha: 3)
                 Logo(c: c, tamanho: 20).opacity(semLogin ? 0.4 : 1)
             }.frame(width: 40, height: 40)
             if !Paleta.leve {
-                Text(semLogin ? t("sem login") : sem ? "—" : "\(c.pct)%").font(.system(size: semLogin ? 10 : 11, weight: .semibold, design: .rounded).monospacedDigit())
-                    .foregroundStyle(c.nivel >= 1 ? Paleta.estado(c.nivel) : semLogin ? Paleta.terciario : Paleta.secundario).lineLimit(1)
-                    .contentTransition(.numericText(value: Double(c.pct)))
+                HStack(spacing: 2) {
+                    Text(semLogin ? t("sem login") : sem ? "—" : "\(c.pct)%").font(.system(size: semLogin ? 10 : 11, weight: .semibold, design: .rounded).monospacedDigit())
+                        .foregroundStyle(c.nivel >= 1 ? Paleta.estado(c.nivel) : semLogin ? Paleta.terciario : Paleta.secundario).lineLimit(1)
+                        .contentTransition(.numericText(value: Double(c.pct)))
+                    if !sem { SetaRitmo(ritmo: c.ritmo, tamanho: 8, projecao: c.projecao) }
+                }
+                if !sem, c.ritmo == "acima", let pz = c.pausaCurta { PausaRitmo(pausa: pz) }
             }
         }.frame(width: semLogin && !Paleta.leve ? 56 : 48)
     }

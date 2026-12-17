@@ -92,8 +92,14 @@ def base():
             servidor('db-01', 'db-01.example.com', 'Debian 12', 9, 71, 64, [('postgresql', 'active')], []),
             servidor('edge-sp', 'edge-sp.example.com', 'Ubuntu 22.04 LTS', 4, 22, 31, [('caddy', 'active')],
                      [('tunnel', 'running', 'Up 3 days', 'cloudflare/cloudflared:2026.10')])],
-        'contas': [conta('claude', 'Pro', 'Claude', 42, 0, 'semana', t('dia|seg') + ' 09:00', app('/Applications/Claude.app')),
-                   conta('chatgpt', 'Plus', 'ChatGPT', 18, 0, '5h', t('hoje') + ' 15:20', app('/Applications/ChatGPT.app', '/Applications/Codex.app')),
+        # ritmo (coleta.ritmo): o Claude acima do ritmo (com a pausa embaixo do %), o ChatGPT abaixo
+        'contas': [dict(conta('claude', 'Pro', 'Claude', 42, 0, 'semana', t('dia|seg') + ' 09:00', app('/Applications/Claude.app')),
+                        tempo=27, ritmo='acima', projecao=156, pausa=passou(1512), pausaCurta='1d2h', janelas=[
+                            {'janela': '5h', 'rotulo': '5h', 'pct': 31, 'reset': t('hoje') + ' 14:00', 'tempo': 40, 'ritmo': 'abaixo', 'projecao': 78},
+                            {'janela': 'semana', 'rotulo': t('semana'), 'pct': 42, 'reset': t('dia|seg') + ' 09:00', 'tempo': 27,
+                             'ritmo': 'acima', 'projecao': 156, 'pausa': passou(1512), 'pausaCurta': '1d2h'}]),
+                   dict(conta('chatgpt', 'Plus', 'ChatGPT', 18, 0, '5h', t('hoje') + ' 15:20', app('/Applications/ChatGPT.app', '/Applications/Codex.app')),
+                        tempo=52, ritmo='abaixo', projecao=35),
                    {'id': 'gemini', 'rotulo': 'Gemini', 'pct': 0, 'nivel': -1, 'card': [t('sem dado de uso')], 'ferramenta': 'Gemini', 'app': None, 'semFonte': True}],
         # estado do agente ('no ar') fica cru: o app compara e traduz
         'agentes': [agente('atlas', 'Atlas', 'hermes', 'no ar', 0, [('WhatsApp', t('conectado'), 0), ('Telegram', t('conectado'), 0)], passou(3)),
