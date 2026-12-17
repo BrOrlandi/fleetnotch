@@ -22,6 +22,7 @@
 - **Hover opens the drawer over full-screen apps**: a full-screen app (Brave, for example) keeps the mouse events at the
   top of the screen, so the notch never got mouseEntered. A global mouse-moved monitor now also detects the cursor on
   the notch (no Accessibility permission needed), and the notch sits above the strip those apps put over the menu bar.
+  With a monitor arranged right above the notched screen, the bottom edge of that monitor no longer opens the drawer.
 - **Smoother Appearance settings**: ring thumbnails are rasterized, the live preview fills once instead of looping, and a
   ring without glow no longer pays for a shadow.
 - **Quick Ask on/off in Appearance** too (same switch as General › Modules).

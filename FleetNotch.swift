@@ -3346,8 +3346,11 @@ final class Ilha {
         // o monitor global vê o movimento mesmo assim (mouse não pede permissão de Acessibilidade, só teclado pediria)
         vigia = NSEvent.addGlobalMonitorForEvents(matching: [.mouseMoved]) { [weak self, weak nv] _ in
             guard let s = self, let nv = nv, s.jNotch.isVisible else { return }
-            let r = s.jNotch.frame.insetBy(dx: 0, dy: -2)  // o cursor encostado no topo fica na última linha da tela
-            nv.mouse(dentro: r.contains(NSEvent.mouseLocation))
+            // a folga de 2 pt cobre o cursor encostado no topo; mas com um monitor logo acima desta tela, esse ponto já é a
+            // base do outro monitor, e passar o mouse lá embaixo abria a gaveta deste (a "tela errada")
+            let p = NSEvent.mouseLocation, r = s.jNotch.frame.insetBy(dx: 0, dy: -2)
+            let noutra = NSScreen.screens.contains { Ilha.id($0) != s.id && NSMouseInRect(p, $0.frame, false) }
+            nv.mouse(dentro: r.contains(p) && !noutra)
         }
         // presença: ao voltar de oclusão/desbloqueio/despertar/troca de Space, reafirma o notch na frente (sem recriar)
         let nc = NotificationCenter.default, ws = NSWorkspace.shared.notificationCenter
